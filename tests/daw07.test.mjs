@@ -1047,3 +1047,41 @@ test('Master bus reset restores original mix', async () => {
     await b.blob.arrayBuffer()
   );
 });
+
+async function twoAudioTracks(a,b){
+ const first=await audioFixture(a);
+ const samples=new Float32Array(64000).fill(b);
+ const raw=wav({numberOfChannels:2,length:samples.length,sampleRate:32000,getChannelData:()=>samples});
+ const {asset,blob}=await prepareAcquiredAudio(raw,{type:'imported',name:'Second fixture',authorized:true,assetId:'second'});
+ return {session:applyEdit(first.session,{type:'addAsset',asset,trackId:'audio2',clipId:'clip2'}),blobs:{...first.blobs,second:blob}};
+}
+test('Integrated mixer sums coherent channels before master',async()=>{
+ const {session,blobs}=await twoAudioTracks(.25,.25);
+ const r=await renderArrangement(session,blobs);
+ assert.ok(Math.abs(r.meters.peak-.5)<.0001);
+ assert.equal(r.clipped,0);
+});
+test('Integrated mixer cancels opposite phase',async()=>{
+ const {session,blobs}=await twoAudioTracks(.5,-.5);
+ const r=await renderArrangement(session,blobs);
+ assert.ok(r.meters.peak<=1/32768);
+ assert.equal(r.clipped,0);
+});
+test('Integrated mixer reports summed clipping and master attenuation',async()=>{
+ const {session,blobs}=await twoAudioTracks(.75,.75);
+ const r=await renderArrangement(session,blobs);
+ assert.ok(r.meters.peak>1);
+ assert.ok(r.clipped>0);
+ assert.equal(r.trackMeters.audio.clippedSamples,0);
+ assert.equal(r.trackMeters.audio2.clippedSamples,0);
+ const attenuated=await renderArrangement(updateMasterGain(session,-6),blobs);
+ assert.equal(attenuated.clipped,0);
+ assert.ok(Math.abs(attenuated.meters.peak-r.meters.peak*10**(-6/20))<.000001);
+});
+test('Integrated mixer encodes saturated PCM without wraparound',async()=>{
+ const {session,blobs}=await twoAudioTracks(.75,.75);
+ const r=await renderArrangement(session,blobs);
+ const v=new DataView(await r.blob.arrayBuffer());
+ assert.equal(v.getInt16(44,true),32767);
+ assert.equal(v.getInt16(46,true),32767);
+});
