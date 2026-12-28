@@ -88,8 +88,8 @@ Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOU
 | UX-01D | Piano Roll | Cierre técnico: [CI #41](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52395746560), 195 Node + 14 navegador + 4 benchmarks; aceptación física pendiente |
 | UX-01E | Step Sequencer | Cierre técnico: [CI #47](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52396736008), pruebas Node, navegador y benchmarks aprobados tras corregir alineación de etiquetas; aceptación física pendiente |
 | UX-01F | Mixing Console | Cierre técnico: [CI #52](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52397173189), 195 Node + 18 navegador + 4 benchmarks; aceptación física pendiente |
-| UX-01G | Responsive y accesibilidad | Implementación: áreas seguras, pantallas estrechas/apaisadas, controles táctiles, navegación por teclado y regiones; CI y aceptación física pendientes |
-| UX-01H | Validación integrada | Planificado |
+| UX-01G | Responsive y accesibilidad | Cierre técnico: [CI #57](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52397966299), 195 Node + 20 navegador + 4 benchmarks; aceptación física pendiente |
+| UX-01H | Validación integrada | Implementación: escenario E2E audio/MIDI/drums, transporte, edición, mezcla, exportación y recuperación local; CI y aceptación física pendientes |
 
 UX-01B reutiliza los controles y IDs del transporte existente, sin cambiar su motor; conserva el panel de proyectos y sus elementos DOM entre AI Studio y DAW. La barra permanece accesible en los módulos, con comportamiento no fijo en ventanas de altura reducida (hasta 420 px). No modifica main, producción ni BR Audio Engine.
 
@@ -102,3 +102,6 @@ UX-01E conserva las ocho voces de referencia, 16 pasos por compás y patrones de
 UX-01F conserva la mezcla renderizada y sus comandos de volumen/pan/mute/solo, master, restauración y exportación. Los filtros solo afectan la visibilidad; los medidores son mediciones offline del render, sin análisis en tiempo real ni FX nuevos.
 
 UX-01G mantiene zoom de navegador permitido, áreas seguras, inputs móviles de 16 px, objetivos táctiles adecuados en controles principales, desplazamiento interno y foco visible; añade navegación espacial con flechas en módulos y rejillas, y evita mostrar el panel de proyectos en módulos no relacionados. No equivale a certificación WCAG ni validación con lector de pantalla o iPhone físico.
+
+
+UX-01H añade una prueba integrada de navegador con señal PCM de calibración sintética, sin música de terceros. Comprueba permisos de importación, transporte, edición reversible, exportaciones MIDI/ZIP y WAV idéntico tras recuperar un proyecto de audio, MIDI y batería. No sustituye pruebas físicas de micrófono, iPhone, Mac, audición o lector de pantalla.
