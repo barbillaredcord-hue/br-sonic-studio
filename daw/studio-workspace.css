@@ -2,8 +2,8 @@
 #studioNav button{flex:0 0 auto;width:auto;min-height:44px;padding:8px 13px;font-size:13px;background:#30263e;border:1px solid transparent}
 #studioNav button[aria-pressed=true]{background:#6744a1;border-color:#c29af9}
 #studioNav button:focus-visible{outline:2px solid white;outline-offset:-3px}
-#result:not([data-workspace=all]) :is(.acquisition,#timelinePanel,#midiPanel,#drumPanel,#mixerPanel){display:none}
-#result[data-workspace=audio] .acquisition:not([hidden]),#result[data-workspace=timeline] #timelinePanel:not([hidden]),#result[data-workspace=midi] #midiPanel:not([hidden]),#result[data-workspace=drums] #drumPanel:not([hidden]),#result[data-workspace=mixer] #mixerPanel:not([hidden]){display:block}
+#result:not([data-workspace=all]) :is(#audioAcquisition,#timelinePanel,#midiPanel,#drumPanel,#mixerPanel){display:none}
+#result[data-workspace=audio] #audioAcquisition:not([hidden]),#result[data-workspace=timeline] #timelinePanel:not([hidden]),#result[data-workspace=midi] #midiPanel:not([hidden]),#result[data-workspace=drums] #drumPanel:not([hidden]),#result[data-workspace=mixer] #mixerPanel:not([hidden]){display:block}
 @media(min-width:900px){main{max-width:1200px}}
 @media(max-width:550px){#result{padding:10px}#studioNav{margin:0 -2px}#studioNav button{padding:8px 10px}}
 
