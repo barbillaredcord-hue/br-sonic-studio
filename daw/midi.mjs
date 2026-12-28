@@ -20,13 +20,13 @@ function eventsToTrack(events){let last=0;const bytes=[];for(const e of events){
 // preventing a premature note-off on hardware that cannot distinguish identical pitches.
 export function exportMidi(session){
   validateSession(session);
-  const tracks=session.tracks.filter(t=>t.type==='midi'&&t.clips.some(c=>c.notes.length));
+  const tracks=['midi','drum'].flatMap(type=>session.tracks.filter(t=>t.type===type&&t.clips.some(c=>c.notes.length)));
   if(!tracks.length)throw new Error('No hay notas MIDI para exportar');
   const tempo=Math.round(60000000/session.tempoMap[0].bpm);
   const header=chunk('MThd',[0,1,0,tracks.length+1,PPQ>>8,PPQ&255]);
   const output=[...header,...eventsToTrack([{tick:0,data:[255,81,3,(tempo>>16)&255,(tempo>>8)&255,tempo&255]},{tick:0,data:[255,88,4,4,2,24,8]}])];
   tracks.forEach((t,index)=>{
-    const channel=index>=9?index+1:index,notes=midiNotes(t).sort((a,b)=>a.pitch-b.pitch||a.startTick-b.startTick||b.velocity-a.velocity),merged=[];
+    const channel=t.type==='drum'?9:index>=9?index+1:index,notes=midiNotes(t).sort((a,b)=>a.pitch-b.pitch||a.startTick-b.startTick||b.velocity-a.velocity),merged=[];
     for(const n of notes){const previous=merged.at(-1);if(previous?.pitch===n.pitch&&n.startTick<previous.end){previous.end=Math.max(previous.end,n.startTick+n.durationTicks)}else merged.push({...n,end:n.startTick+n.durationTicks})}
     const events=merged.flatMap(n=>[{tick:n.startTick,off:false,data:[144|channel,n.pitch,n.velocity]},{tick:n.end,off:true,data:[128|channel,n.pitch,0]}]).sort((a,b)=>a.tick-b.tick||Number(b.off)-Number(a.off));
     output.push(...eventsToTrack(events));

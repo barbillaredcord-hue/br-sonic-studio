@@ -1,4 +1,5 @@
 import {validateSession,upgradeSession,PPQ,SAMPLE_RATE} from '../project/session.mjs';
+import {DRUM_BAR,DRUM_STEP,DRUM_BARS,DRUM_PITCHES} from '../project/drum-contract.mjs';
 export const MAX_SECONDS=60, HISTORY_LIMIT=40, MAX_CLIPS=128;
 const fail=message=>{throw new Error(message)};
 const check=(ok,msg)=>{if(!ok)fail(msg)};
@@ -23,6 +24,7 @@ const track=(s,id)=>{const t=s.tracks.find(t=>t.id===id);if(!t)fail('Pista no en
 function locate(s,id){for(const t of s.tracks){const c=t.clips.find(c=>c.id===id);if(c)return {t,c}}fail('Clip no encontrado')}
 function compatibleTrack(s,id,source){const t=track(s,id);check(t.type===source.type,'Pista destino incompatible');return t}
 function midiClip(s,id){const {t,c}=locate(s,id);check(t.type==='midi','Selecciona un clip MIDI');return c}
+function drumClip(s,id){const {t,c}=locate(s,id);check(t.type==='drum','Selecciona un patrón de percusión');return c}
 function audioClip(s,id){const {t,c}=locate(s,id);check(t.type==='audio','Selecciona un clip de audio');return c}
 function unique(s,id){check(typeof id==='string'&&!s.tracks.some(t=>t.id===id||t.clips.some(c=>c.id===id)),'Identificador repetido')}
 export function applyEdit(session,command){
@@ -36,6 +38,24 @@ export function applyEdit(session,command){
       check(durationTicks>0,'Audio demasiado corto');s.assets.push(a);
       s.tracks.push({id,type:'audio',name:command.name||'Audio',clips:[{id:clipId,trackId:id,assetId:a.id,startTick,durationTicks,sourceOffsetFrames:0,gainDb:0}],gainDb:0,pan:0,mute:false,solo:false,busId:'master',fx:[]});break
     }
+    case 'addDrumPattern':{
+      const clipId=command.clipId??uid(),bars=command.bars??1;
+      check(DRUM_BARS.includes(bars),'Patrón de 1, 2 o 4 compases');
+      let t=s.tracks.find(t=>t.type==='drum');
+      if(!t){const id=command.trackId??uid();unique(s,id);check(s.tracks.length<32,'Máximo 32 pistas');t={id,type:'drum',name:'Percusión',clips:[],gainDb:0,pan:0,mute:false,solo:false,busId:'master',fx:[]};s.tracks.push(t)}
+      unique(s,clipId);t.clips.push({id:clipId,trackId:t.id,startTick:snapTick(command.startTick??0,DRUM_STEP),durationTicks:bars*DRUM_BAR,notes:[]});break
+    }
+    case 'setDrumStep':{
+      const c=drumClip(s,command.clipId),{pitch,step,velocity}=command;
+      check(DRUM_PITCHES.includes(pitch)&&Number.isSafeInteger(step)&&step>=0&&step<c.durationTicks/DRUM_STEP&&Number.isSafeInteger(velocity)&&velocity>=0&&velocity<=127,'Paso o intensidad inválidos');
+      const tick=step*DRUM_STEP,n=c.notes.find(n=>n.pitch===pitch&&n.startTick===tick);
+      if(velocity===0)c.notes=c.notes.filter(x=>x!==n);
+      else if(n)n.velocity=velocity;
+      else c.notes.push({id:command.id??uid(),pitch,startTick:tick,durationTicks:DRUM_STEP,velocity});
+      break
+    }
+    case 'clearDrumPattern':drumClip(s,command.clipId).notes=[];break;
+    case 'resizeDrumPattern':{const c=drumClip(s,command.clipId);check(DRUM_BARS.includes(command.bars),'Patrón de 1, 2 o 4 compases');c.durationTicks=command.bars*DRUM_BAR;break}
     case 'addMidiClip':{
       const id=command.trackId??uid(),clipId=command.clipId??uid();let t=s.tracks.find(t=>t.id===id);
       if(!t){unique(s,id);check(s.tracks.length<32,'Máximo 32 pistas');t={id,type:'midi',name:command.name||'MIDI '+(s.tracks.filter(t=>t.type==='midi').length+1),clips:[],gainDb:0,pan:0,mute:false,solo:false,busId:'master',fx:[]};s.tracks.push(t)}
@@ -76,7 +96,7 @@ export function applyEdit(session,command){
     case 'removeClip':{const {t,c}=locate(s,command.clipId);t.clips=t.clips.filter(x=>x.id!==c.id);break}
     case 'editClip':{
       const {t,c}=locate(s,command.clipId),dest=compatibleTrack(s,command.trackId??t.id,t);
-      if(t.type==='midi'){const startTick=snapTick(command.startTick,command.grid??0),durationTicks=command.durationTicks??c.durationTicks;t.clips=t.clips.filter(x=>x.id!==c.id);dest.clips.push({...c,trackId:dest.id,startTick,durationTicks});break}
+      if(t.type==='midi'||t.type==='drum'){const startTick=snapTick(command.startTick,command.grid??0),durationTicks=command.durationTicks??c.durationTicks;t.clips=t.clips.filter(x=>x.id!==c.id);dest.clips.push({...c,trackId:dest.id,startTick,durationTicks});break}
       const a=s.assets.find(a=>a.id===c.assetId);
       const startTick=snapTick(command.startTick,command.grid??0),offset=command.sourceOffsetFrames??c.sourceOffsetFrames,duration=command.durationTicks??c.durationTicks;
       check(Number.isSafeInteger(offset)&&offset>=0&&offset<a.frames&&Number.isSafeInteger(duration)&&duration>0&&offset+ticksToFrames(duration,bpm)<=a.frames+1,'Recorte inválido o excede el audio original');

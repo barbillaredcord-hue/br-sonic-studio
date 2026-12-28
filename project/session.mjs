@@ -1,5 +1,6 @@
+import {DRUM_PITCHES,DRUM_STEP,DRUM_BAR,DRUM_BARS} from './drum-contract.mjs';
 import {validateRenderConfig,NATIVE_ENGINE_VERSION} from './native-engine.mjs';
-export const SCHEMA_VERSION=3, PPQ=960, SAMPLE_RATE=32000;
+export const SCHEMA_VERSION=4, PPQ=960, SAMPLE_RATE=32000;
 const check=(condition,message)=>{if(!condition)throw new Error(message)};
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const int=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
@@ -11,7 +12,7 @@ const keys=(x,allowed)=>obj(x)&&Object.keys(x).every(k=>allowed.includes(k));
 const uuid=()=>globalThis.crypto.randomUUID();
 export function validateSession(s){
   check(keys(s,['schemaVersion','id','revision','title','ppq','sampleRate','tempoMap','timeSignature','tracks','assets','masterBus','metadata']),'Sesión inválida');
-  check([1,2,SCHEMA_VERSION].includes(s.schemaVersion),'Versión de sesión no compatible');
+  check([1,2,3,SCHEMA_VERSION].includes(s.schemaVersion),'Versión de sesión no compatible');
   check(id(s.id)&&int(s.revision,0,Number.MAX_SAFE_INTEGER)&&text(s.title,120),'Identidad/revisión inválida');
   check(s.ppq===PPQ&&s.sampleRate===SAMPLE_RATE,'Unidades inválidas');
   check(Array.isArray(s.tempoMap)&&s.tempoMap.length===1&&keys(s.tempoMap[0],['tick','bpm'])&&s.tempoMap[0].tick===0&&int(s.tempoMap[0].bpm,60,160),'Tempo inválido (solo tempo constante v1)');
@@ -35,19 +36,21 @@ export function validateSession(s){
     check(native||acquired,'Procedencia no compatible');
     assets.set(a.id,a);
   }
-  const trackIds=new Set(),clipIds=new Set(),used=new Set();let totalNotes=0,noteTicks=0,midiTracks=0;
+  const trackIds=new Set(),clipIds=new Set(),used=new Set();let totalNotes=0,noteTicks=0,midiTracks=0,drumTracks=0;
   for(const t of s.tracks){
     check(keys(t,['id','type','name','clips','gainDb','pan','mute','solo','busId','fx']),'Pista inválida');
-    check(id(t.id)&&!trackIds.has(t.id)&&['audio','midi','instrument'].includes(t.type)&&text(t.name,120),'Identidad de pista inválida');trackIds.add(t.id);
+    check(id(t.id)&&!trackIds.has(t.id)&&(['audio','midi','instrument'].includes(t.type)||(s.schemaVersion>=4&&t.type==='drum'))&&text(t.name,120),'Identidad de pista inválida');trackIds.add(t.id);
     check(number(t.gainDb,-60,6)&&number(t.pan,-1,1)&&typeof t.mute==='boolean'&&typeof t.solo==='boolean'&&t.busId==='master'&&Array.isArray(t.fx)&&t.fx.length===0,'Mezcla inválida');
     check(Array.isArray(t.clips)&&t.clips.length<=256,'Límite de clips');
     if(t.type==='midi')check(++midiTracks<=15,'Máximo 15 pistas MIDI');
+    if(t.type==='drum')check(++drumTracks<=1,'Una pista de percusión por sesión');
     for(const c of t.clips){
-      if(t.type==='midi'&&s.schemaVersion>=3){
+      if((t.type==='midi'&&s.schemaVersion>=3)||(t.type==='drum'&&s.schemaVersion>=4)){
         check(keys(c,['id','trackId','startTick','durationTicks','notes'])&&id(c.id)&&!clipIds.has(c.id)&&c.trackId===t.id,'Clip MIDI inválido');clipIds.add(c.id);
         check(int(c.startTick,0,PPQ*960)&&int(c.durationTicks,1,PPQ*960)&&Array.isArray(c.notes)&&c.notes.length<=512,'Duración MIDI inválida');
-        const ids=new Set();for(const n of c.notes){
-          check(keys(n,['id','pitch','startTick','durationTicks','velocity'])&&id(n.id)&&!ids.has(n.id)&&int(n.pitch,0,127)&&int(n.velocity,1,127)&&int(n.startTick,0,c.durationTicks-1)&&int(n.durationTicks,1,c.durationTicks-n.startTick),'Nota MIDI inválida');ids.add(n.id);totalNotes++;noteTicks+=n.durationTicks;
+        if(t.type==='drum')check(DRUM_BARS.includes(c.durationTicks/DRUM_BAR),'Patrón de 1, 2 o 4 compases');
+        const ids=new Set(),steps=new Set();for(const n of c.notes){
+          check(keys(n,['id','pitch','startTick','durationTicks','velocity'])&&id(n.id)&&!ids.has(n.id)&&int(n.pitch,0,127)&&int(n.velocity,1,127)&&int(n.startTick,0,c.durationTicks-1)&&int(n.durationTicks,1,c.durationTicks-n.startTick),'Nota MIDI inválida');ids.add(n.id);if(t.type==='drum'){const step=n.pitch+':'+n.startTick;check(DRUM_PITCHES.includes(n.pitch)&&n.startTick%DRUM_STEP===0&&n.durationTicks===DRUM_STEP&&!steps.has(step),'Paso de percusión inválido o repetido');steps.add(step)}totalNotes++;noteTicks+=n.durationTicks;
         }continue;
       }
       check(keys(c,['id','trackId','assetId','startTick','durationTicks','sourceOffsetFrames','gainDb']),'Clip inválido');

@@ -10,7 +10,7 @@ import {prepareSave,snapshot} from '../project/store.mjs';
 const base=()=>createSession({bpm:120,id:'test',now:'2026-12-27T00:00:00.000Z'});
 const clip=()=>applyEdit(base(),{type:'addMidiClip',trackId:'midi',clipId:'clip'});
 const note=(s=clip(),o={})=>applyEdit(s,{type:'addNote',clipId:'clip',id:'n',pitch:60,startTick:0,durationTicks:240,velocity:96,...o});
-test('v1 and v2 sessions upgrade to v3 without mutation',()=>{for(const schemaVersion of [1,2]){const legacy={...base(),schemaVersion};assert.equal(upgradeSession(legacy).schemaVersion,3);assert.equal(legacy.schemaVersion,schemaVersion)}});
+test('v1 and v2 sessions upgrade to current without mutation',()=>{for(const schemaVersion of [1,2]){const legacy={...base(),schemaVersion};assert.equal(upgradeSession(legacy).schemaVersion,4);assert.equal(legacy.schemaVersion,schemaVersion)}});
 test('empty MIDI clip creates independent track, no audio asset',()=>{const s=clip();assert.equal(s.tracks[0].type,'midi');assert.deepEqual(s.assets,[]);assert.equal(timelineDuration(s),2);assert.equal(s.tracks[0].clips[0].durationTicks,PPQ*4)});
 test('notes preserve pitch, start, length and velocity',()=>{const s=note();assert.deepEqual(s.tracks[0].clips[0].notes[0],{id:'n',pitch:60,startTick:0,durationTicks:240,velocity:96});assert.throws(()=>validateSession({...s,schemaVersion:2}))});
 test('invalid MIDI pitch, velocity, duration, offsets and duplicate IDs rejected',()=>{for(const o of [{pitch:-1},{pitch:128},{pitch:60.5},{velocity:0},{velocity:128},{startTick:-1},{durationTicks:0},{startTick:3800,durationTicks:240},{pitch:NaN}])assert.throws(()=>note(clip(),o));assert.throws(()=>note(note()))});

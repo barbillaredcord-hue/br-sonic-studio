@@ -14,7 +14,7 @@ export function createMidiUI({onEdit,getPosition}){
     $('midiClipSelect').replaceChildren(...items.map(({t,c},i)=>option(c.id,t.name+' · Clip '+(i+1))));$('midiClipSelect').value=clipId??'';
     $('midiEditor').hidden=!c;
     $('addMidiTrack').disabled=busy;$('addMidiClip').disabled=busy||!c;$('midiClipSelect').disabled=busy||!c;
-    $('downloadMidi').disabled=busy||!items.some(({c})=>c.notes.length);
+    $('downloadMidi').disabled=busy||!history.current.tracks.some(t=>['midi','drum'].includes(t.type)&&t.clips.some(c=>c.notes.length));
     if(!c)return;
     if(!busy&&!c.notes.some(n=>n.id===noteId))noteId=null;
     $('midiNoteSelect').replaceChildren(option('','Nueva nota'),...c.notes.map(n=>option(n.id,pitchName(n.pitch)+' · pulso '+Number((n.startTick/PPQ).toFixed(3)))));$('midiNoteSelect').value=noteId??'';

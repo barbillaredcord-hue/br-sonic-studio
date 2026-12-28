@@ -1,4 +1,5 @@
 import {validateSession,SAMPLE_RATE,inspectWav} from '../project/session.mjs';
+import {renderDrumTrack} from './drum-preview.mjs';
 import {renderMidiTrack} from './midi.mjs';
 import {wav} from '../project/native-engine.mjs';
 import {ticksToFrames,timelineDuration,MAX_SECONDS,MAX_CLIPS} from './timeline.mjs';
@@ -28,6 +29,7 @@ export async function renderArrangement(session,blobs){
     for(let i=0;i<count;i++){const offset=44+(c.sourceOffsetFrames+i)*4;left[start+i]+=view.getInt16(offset,true)/32768*gl;right[start+i]+=view.getInt16(offset+2,true)/32768*gr}
   }
   for(const t of session.tracks)if(t.type==='midi'&&!t.mute&&(!solo||t.solo))renderMidiTrack(t,left,right,bpm,session.masterBus.gainDb);
+  for(const t of session.tracks)if(t.type==='drum'&&!t.mute&&(!solo||t.solo))renderDrumTrack(t,left,right,bpm,session.masterBus.gainDb);
   let clipped=0;for(let i=0;i<length;i++){if(Math.abs(left[i])>1)clipped++;if(Math.abs(right[i])>1)clipped++}
   return {blob:wav({numberOfChannels:2,length,sampleRate:SAMPLE_RATE,getChannelData:i=>i?right:left}),duration,clipped};
 }
