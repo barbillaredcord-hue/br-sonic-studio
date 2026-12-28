@@ -17,3 +17,10 @@ Fecha: 2026-12-27. Rama aislada a partir de DAW-02. Alcance exclusivo de Sonic S
 - IA externa permanece desactivada por defecto. No hay llamadas de generación externa, cambios en el motor independiente o integración nueva.
 
 Próxima etapa propuesta: DAW-04 — MIDI/Piano Roll.
+
+## Smoke test real en Preview
+- Commit de implementación: `d05003c8b5dbb2a00ee9927d20bf31c7aec0ea54`; deployment `dpl_HLdKfigWtWSgHMtbLBYvJ1SAgeCS`, READY, no producción.
+- Chrome: entrada directa desde inicio sin generar audio (0 pistas/0 clips), importación autorizada de fixture sintético mono PCM16 a 44,1 kHz (1 s), creación de pista y clip; división en cursor 0,5 s (2 clips, duración total 1 s); guardado r1 en IndexedDB, recarga y recuperación de los dos clips; reproducción observada y descarga WAV.
+- WAV exportado y analizado con Python wave: 128044 bytes, 2 canales, PCM16, 32000 Hz, 32000 frames, 1 s, sin compresión.
+- Micrófono real no activado; se mantienen pruebas simuladas y pendiente física.
+- Main verificado sin cambios (`31ce9cfab307ac4b49c40d24469d7cf376b70a27`); deployment de producción intacto (`dpl_nsjahdbypzDFFQf9jtRhqxwPS1L7`).

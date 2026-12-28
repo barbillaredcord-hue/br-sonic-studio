@@ -41,7 +41,7 @@ Secuencia: refactor y composición propia → interpretación musical/MIDI y pis
 |---|---|---|
 | DAW-01 | Transporte/reloj Web Audio, play/pause/stop, posición musical, metrónomo, loop y seek | Implementado en rama aislada; 57/57 pruebas (20 nuevas), smoke real preview PASS y WAV válido; validación física pendiente |
 | DAW-02 | Timeline/pistas/clips/undo-redo; zoom, snap, edición no destructiva, reproducción/exportación de arreglo | Implementado en rama aislada; 75/75 pruebas (18 nuevas), smoke preview edición y recuperación WAV PASS; validación física pendiente |
-| DAW-03 | Audio Recorder & Editor: acceso directo, grabación/importación autorizada, división y edición no destructiva | Implementado en rama aislada; 94/94 pruebas (19 nuevas); verificación real de micrófono pendiente |
+| DAW-03 | Audio Recorder & Editor: acceso directo, grabación/importación autorizada, división y edición no destructiva | Implementado en rama aislada; 94/94 pruebas (19 nuevas), smoke preview importación, división, persistencia y WAV PASS; verificación real de micrófono pendiente |
 | DAW-04 | MIDI/Piano Roll | DAW-01/02 |
 | DAW-05 | Step Sequencer | DAW-04 |
 | DAW-06 | Instrument Studio | DAW-04/05, AE-05 |
