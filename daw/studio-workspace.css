@@ -35,3 +35,47 @@
 #result #projectPanel{scroll-margin-top:var(--studio-dock-height,190px)}
 @media(max-width:550px){#studioDock{gap:2px;padding:4px}#studioDock .transport{grid-template-columns:1fr;gap:4px;padding:4px 6px}#studioDock .transport-buttons{grid-column:1;grid-row:auto}#studioDock .transport-readout{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}#studioDock .transport-readout span{font-size:10px}#studioDock .transport-readout output{font-size:17px}}
 @media(max-height:420px){#studioDock{position:relative}}
+
+/* UX-01C — arrangement canvas, frozen track labels and compact inspector. */
+#timelinePanel{padding:12px;min-width:0;border-color:#4b3a63}
+#timelinePanel .timeline-head{align-items:baseline}
+#timelinePanel .timeline-tools button,#timelinePanel .arrangement-tools button{min-height:44px;background:#38284c;border:1px solid #75569a;font-size:13px}
+#timelinePanel .timeline-tools #addTrack,#timelinePanel .timeline-tools #applyClip{background:#6846a3}
+#timelinePanel .arrangement-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:10px;margin:10px 0}
+#timelinePanel .arrangement-toolbar label{font-size:12px;margin-bottom:4px}
+#timelineZoomValue{display:inline-block;color:#d7bbea;font-size:11px;font-weight:400;margin-left:5px}
+#timelinePanel #timelineZoom{padding:0;height:44px;accent-color:#bd8aff}
+#timelinePanel #snapGrid{min-height:44px;padding:8px;font-size:13px}
+#timelinePanel .arrangement-tools{display:flex;gap:5px;margin-bottom:6px}
+#timelinePanel .arrangement-tools button{width:auto;padding:6px 10px;white-space:nowrap}
+#timelineFollow[aria-pressed=true]{background:#6744a1!important;border-color:#c29af9!important}
+#timelineScroll{--timeline-label-width:124px;position:relative;max-height:520px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;border:1px solid #614e80;border-radius:6px;background:#171222}
+#timelineGrid{width:max-content;min-width:100%;min-height:80px}
+#timelineGrid .timeline-ruler-row{position:sticky;top:0;z-index:5;display:flex;align-items:stretch;height:32px;background:#302442}
+#timelineGrid .timeline-ruler-corner,#timelineGrid .timeline-track-name{position:sticky;left:0;flex:0 0 var(--timeline-label-width);width:var(--timeline-label-width);min-width:0;z-index:3;border-right:1px solid #72588d;background:#2c223b}
+#timelineGrid .timeline-ruler-corner{display:flex;align-items:center;padding:0 8px;font-size:12px;font-weight:700;color:#e3cfef;z-index:6}
+#timelineGrid .timeline-ruler,#timelineGrid .timeline-lane{flex:0 0 auto;min-width:calc(100% - var(--timeline-label-width));margin-left:0;background-image:linear-gradient(90deg,#bba3d650 1px,transparent 1px),linear-gradient(90deg,#ffffff10 1px,transparent 1px);background-size:var(--bar-px) 100%,var(--beat-px) 100%}
+#timelineGrid .timeline-ruler{height:32px;background-color:#302442;cursor:crosshair;overflow:hidden}
+#timelineGrid .timeline-mark{font-variant-numeric:tabular-nums;font-size:11px;color:#e5d5f4;padding:8px 3px}
+#timelineGrid .timeline-track{min-height:56px;align-items:stretch;border-bottom:1px solid #42344f}
+#timelineGrid .timeline-track-name{height:56px;padding:5px 8px;border-radius:0;border-left:3px solid #8772a8;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:3px;overflow:hidden}
+#timelineGrid .timeline-track-name[data-track-type=midi]{border-left-color:#2bafab}
+#timelineGrid .timeline-track-name[data-track-type=drum]{border-left-color:#eca259}
+#timelineGrid .timeline-track-kind{font-size:10px;font-weight:500;color:#d6c4e8}
+#timelineGrid .timeline-track-title{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:1.2}
+#timelineGrid .timeline-track-name[aria-pressed=true]{background:#4a3567;color:#fff}
+#timelineGrid .timeline-lane{height:56px;background-color:#191325;overflow:hidden}
+#timelineGrid .track-selected .timeline-lane{background-color:#241a35}
+#timelineGrid .timeline-clip{top:5px;height:46px;border-radius:4px;padding:4px 5px;min-width:0;display:block;overflow:hidden;font-size:11px;line-height:1.35;white-space:nowrap;text-overflow:ellipsis;text-align:left;cursor:grab}
+#timelineGrid .timeline-clip-duration{display:block;font-size:10px;font-weight:400;opacity:.9;overflow:hidden;text-overflow:ellipsis}
+#timelineGrid .timeline-clip.selected{outline:2px solid #fff;outline-offset:-2px;border-width:1px}
+#timelineGrid .timeline-playhead{background:#ffc4ec;width:2px;z-index:2}
+#timelineGrid .timeline-ruler .timeline-playhead{width:2px;background:#ffc4ec}
+#timelineGrid .timeline-track-name:focus-visible,#timelineGrid .timeline-clip:focus-visible,#timelinePanel button:focus-visible{outline:2px solid white;outline-offset:-2px}
+#timelineGrid .arrangement-empty{position:sticky;left:0;width: min(270px,100%);padding:12px;margin:0;font-size:13px;color:#dbc8eb;white-space:normal}
+#timelinePanel .timeline-selection{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px}
+#timelinePanel .arrangement-inspector-track,#timelinePanel .arrangement-inspector-clip{min-width:0;background:#1b1429;border:1px solid #4b3b62;border-radius:8px;padding:10px}
+#timelinePanel .timeline-selection h3{font-size:14px;margin:0 0 10px;color:#f0e5fa}
+#timelinePanel .timeline-selection input,#timelinePanel .timeline-selection select{min-width:0;max-width:100%;padding:8px;font-size:14px;min-height:40px}
+#timelinePanel .timeline-selection .row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:680px){#timelinePanel{padding:8px}#timelinePanel .arrangement-toolbar{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}#timelinePanel .arrangement-tools{grid-column:1/-1;margin:0}#timelinePanel .arrangement-tools button{flex:1}#timelineScroll{--timeline-label-width:92px;max-height:360px}#timelinePanel .timeline-selection{grid-template-columns:1fr}#timelineGrid .timeline-track-name{padding:5px 5px}}
