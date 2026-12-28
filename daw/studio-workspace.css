@@ -79,3 +79,43 @@
 #timelinePanel .timeline-selection input,#timelinePanel .timeline-selection select{min-width:0;max-width:100%;padding:8px;font-size:14px;min-height:40px}
 #timelinePanel .timeline-selection .row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media(max-width:680px){#timelinePanel{padding:8px}#timelinePanel .arrangement-toolbar{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}#timelinePanel .arrangement-tools{grid-column:1/-1;margin:0}#timelinePanel .arrangement-tools button{flex:1}#timelineScroll{--timeline-label-width:92px;max-height:360px}#timelinePanel .timeline-selection{grid-template-columns:1fr}#timelineGrid .timeline-track-name{padding:5px 5px}}
+
+/* UX-01D — piano roll editing surface. */
+#midiPanel{min-width:0;padding:12px}
+#midiPanel .timeline-tools button,#midiPanel .piano-bar-buttons button{min-height:44px;font-size:13px;border:1px solid #75569a;background:#38284c}
+#midiPanel #addMidiTrack,#midiPanel #midiApply{background:#6846a3}
+#midiPanel label{font-size:13px;margin-bottom:4px}
+#midiPanel select,#midiPanel .midi-note-fields input{min-height:44px;font-size:14px;min-width:0;padding:8px}
+#midiPanel .piano-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:8px;margin:8px 0}
+#midiPanel .piano-tools input[type=range]{height:44px;padding:0;accent-color:#b598eb;margin:0}
+#midiPanel .piano-tools select{margin:0}
+#midiPanel .piano-tools output{font-size:11px;color:#dcc7ec;font-weight:400}
+#midiPanel .piano-bar-buttons{display:flex;gap:4px}
+#midiPanel .piano-bar-buttons button{width:auto;white-space:nowrap;padding:6px 9px}
+#pianoScroll{position:relative;max-height:570px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border-radius:6px;border:1px solid #625078;background:#171222}
+#pianoGrid{--piano-cell-width:32px;--piano-key-width:72px;width:max-content;min-width:100%}
+#pianoGrid .piano-row{grid-template-columns:var(--piano-key-width) repeat(16,var(--piano-cell-width));gap:1px;padding:0;width:max-content;min-width:0;align-items:stretch}
+#pianoGrid .piano-ruler{position:sticky;top:0;z-index:5;height:32px;background:#352747}
+#pianoGrid .piano-ruler span{display:flex;align-items:center;justify-content:center;font-size:11px}
+#pianoGrid .piano-ruler .piano-corner{background:#352747;color:#fff;position:sticky;left:0;z-index:6}
+#pianoGrid .piano-beat-label{background:#4b3862;color:#f6e9ff;font-weight:700}
+#pianoGrid .piano-subdivision{color:#bdaccf}
+#pianoGrid .piano-key{position:sticky;left:0;z-index:3;display:flex;align-items:center;justify-content:flex-end;height:36px;padding:0 8px;font-size:12px;font-weight:650;border-radius:0 3px 3px 0;border:1px solid #756686}
+#pianoGrid .piano-key.white-key{background:#e6dfeb;color:#241932}
+#pianoGrid .piano-key.black-key{background:#393143;color:#f3e8ff;border-right:7px solid #81758c}
+#pianoGrid .piano-cell{height:36px;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:#30263d;position:relative}
+#pianoGrid .piano-black-row .piano-cell{background:#21192e}
+#pianoGrid .piano-cell.beat{border-left:1px solid #716084}
+#pianoGrid .piano-cell.active{background:hsl(170 62% var(--note-lightness,48%));border-left:0}
+#pianoGrid .piano-cell.note-start{border-radius:4px 0 0 4px}
+#pianoGrid .piano-cell.note-end{border-radius:0 4px 4px 0}
+#pianoGrid .piano-cell.note-start.note-end{border-radius:4px}
+#pianoGrid .piano-cell.selected{box-shadow:inset 0 2px #fff,inset 0 -2px #fff;outline:0}
+#pianoGrid .piano-cell.selected.note-start{border-left:2px solid #fff}
+#pianoGrid .piano-cell.selected.note-end{border-right:2px solid #fff}
+#pianoGrid .piano-cell:focus-visible,#midiPanel button:focus-visible{outline:2px solid white;outline-offset:-2px;z-index:4}
+#pianoGrid .piano-cell:disabled:not(.active){background:#140f1f;opacity:.75}
+#midiPanel .piano-inspector{padding:12px;background:#1b1429;border:1px solid #4b3b62;border-radius:8px}
+#midiPanel .piano-inspector h3{margin:0 0 8px;font-size:14px}
+#midiPanel .midi-note-fields{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:760px){#midiPanel{padding:8px}#midiPanel .piano-tools{grid-template-columns:repeat(2,minmax(0,1fr))}#midiPanel .piano-bar-buttons button{flex:1;padding:5px;font-size:12px}#pianoScroll{max-height:380px}#pianoGrid{--piano-key-width:54px}#midiPanel .midi-note-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
