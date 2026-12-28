@@ -1,4 +1,4 @@
-import {validateSession,inspectWav} from './session.mjs';
+import {validateSession,inspectWav,upgradeSession} from './session.mjs';
 export const HISTORY_LIMIT=5;
 export const DB_NAME='br-sonic-projects';
 function fail(message){throw new Error(message)}
@@ -16,7 +16,7 @@ export function prepareSave(previous,candidate,incoming,now=new Date().toISOStri
   validateSession(candidate);
   if((previous?.current.revision??0)!==candidate.revision)fail('Conflicto de revisión: vuelve a abrir el proyecto');
   if(previous&&previous.current.id!==candidate.id)fail('Proyecto incorrecto');
-  const current=validateSession({...structuredClone(candidate),revision:candidate.revision+1,metadata:{...candidate.metadata,updatedAt:now}});
+  const current=validateSession({...structuredClone(upgradeSession(candidate)),revision:candidate.revision+1,metadata:{...candidate.metadata,updatedAt:now}});
   const history=previous?[previous.current,...previous.history].slice(0,HISTORY_LIMIT):[];
   const blobs={...previous?.blobs,...incoming},descriptors=new Map();
   for(const s of [current,...history])for(const a of s.assets){
@@ -37,7 +37,7 @@ export function snapshot(record,revision){
   if(!session)fail('Revisión no encontrada');
   validateSession(session);
   const blobs=Object.fromEntries(session.assets.map(a=>[a.id,record.blobs[a.id]]));
-  return {session:structuredClone(session),blobs,latestRevision:record.current.revision};
+  return {session:structuredClone(upgradeSession(session)),blobs,latestRevision:record.current.revision};
 }
 export function openProjectStore(indexedDB=globalThis.indexedDB){
   if(!indexedDB)return Promise.reject(new Error('Persistencia local no disponible'));

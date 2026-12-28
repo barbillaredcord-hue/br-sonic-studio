@@ -1,25 +1,33 @@
 import {renderNative,validateRenderConfig} from './project/native-engine.mjs';
-import {createSession,attachNativeMix} from './project/session.mjs';
+import {createSession,attachNativeMix,PPQ} from './project/session.mjs';
 import {openProjectStore} from './project/store.mjs';
 import {WebAudioTransport} from './daw/web-audio-transport.mjs';
 import {TimelineHistory} from './daw/timeline.mjs';
 import {renderArrangement} from './daw/timeline-preview.mjs';
 import {createTimelineUI} from './daw/timeline-ui.mjs';
+import {prepareAcquiredAudio,LocalRecorder,retainAudio} from './daw/audio-acquisition.mjs';
 
 const $=id=>document.getElementById(id);
 let lastUrl,session=null,blobs={},store=null,busy=false,dirty=false;
 const bpm=$('bpm'), status=$('status'), projectStatus=$('projectStatus');
 bpm.oninput=()=>{$('bpmLabel').textContent=bpm.value};
-let seeking=false,history=null;
-const timeline=createTimelineUI({onEdit:command=>editTimeline(()=>history.apply(command)),onUndo:()=>editTimeline(()=>history.undo()),onRedo:()=>editTimeline(()=>history.redo()),onSeek:seconds=>transportAction(()=>transport.seek(seconds))});
+let seeking=false,history=null,mode="home",recordParams=null;
+const timeline=createTimelineUI({onEdit:command=>editTimeline(()=>history.apply(command)),onUndo:()=>editTimeline(()=>history.undo()),onRedo:()=>editTimeline(()=>history.redo()),onSeek:seconds=>transportAction(()=>transport.seek(seconds)),getPosition:()=>transport.snapshot().position});
+function switchMode(next){
+  mode=next;$('generatorPanel').hidden=mode==='daw';$('result').style.display=mode==='daw'?'block':'none';
+  $('homeTab').setAttribute('aria-pressed',String(mode==='home'));$('dawTab').setAttribute('aria-pressed',String(mode==='daw'));
+}
+function ensureSession(){if(!session){session=createSession({title:$('projectTitle').value.trim()||'Nuevo proyecto',bpm:Number(bpm.value)});blobs={};startTimeline(session)}}
+$('homeTab').onclick=()=>{transport.pause();switchMode('home')};
+$('dawTab').onclick=()=>{ensureSession();switchMode('daw');controls()};
 function startTimeline(s){history=new TimelineHistory(s);timeline.setHistory(history);$('timelineStatus').textContent='Edita la mezcla sin modificar su archivo original.'}
 async function editTimeline(change){
   if(busy||!history)return;
   const old={current:history.current,past:[...history.past],future:[...history.future]};
   setBusy(true);
   try{
-    const next=change(),result=await renderArrangement(next,blobs);
-    session=next;dirty=true;
+    const next=change(),result=await renderArrangement(next,blobs),retained=retainAudio(history,blobs);
+    session=next;blobs=retained;dirty=true;
     showAudio(result.blob,{seconds:result.duration,bpm:next.tempoMap[0].bpm});
     $('timelineStatus').textContent=result.clipped?'Mezcla actualizada. Aviso: '+result.clipped+' muestras saturadas en la exportación.':'Mezcla actualizada. Guarda el proyecto para conservar los cambios.';
     projectStatus.textContent='Cambios de línea de tiempo sin guardar.';
@@ -32,7 +40,7 @@ function renderTransport(s=transport.snapshot()){
   const ready=s.duration>0,active=ready&&!busy&&!s.pending;
   $('transportState').textContent=s.pending?'Preparando audio':({playing:'Reproduciendo',paused:'En pausa',stopped:'Detenido'})[s.state];
   $('transportTime').textContent=timeLabel(seeking?Number($('transportSeek').value):s.position)+' / '+timeLabel(s.duration);
-  $('musicalPosition').textContent='Compás '+s.bar+' · Pulso '+s.beat+' · '+s.bpm+' BPM · 4/4';
+  $('musicalPosition').textContent='Compás '+s.bar+' · Pulso '+s.beat+' · '+(ready?s.bpm:session?.tempoMap[0].bpm??s.bpm)+' BPM · 4/4';
   $('transportSeek').max=String(s.duration);if(!seeking)$('transportSeek').value=String(s.position);
   $('transportPlay').disabled=!active||s.state==='playing';$('transportPause').disabled=!active||s.state!=='playing';
   $('transportStop').disabled=busy||!ready||(!s.pending&&s.state==='stopped'&&s.position===0);
@@ -53,23 +61,75 @@ $('loopEnabled').onchange=applyLoop;$('loopApply').onclick=applyLoop;
 function paint(){if(transport.model.state==='playing')renderTransport();requestAnimationFrame(paint)}
 requestAnimationFrame(paint);
 window.addEventListener('pagehide',()=>transport.pause());
+const acquisitionStatus=$('acquisitionStatus');
+function acquisitionControls(){
+  const idle=recorder.state==='idle',authorized=$('audioRights').checked;
+  for(const id of ['audioRights','audioPosition','usePlayhead','homeTab','dawTab'])$(id).disabled=busy;
+  $('audioFile').disabled=busy||!idle||!authorized;
+  $('recordAudio').disabled=busy||!idle||!authorized;
+  $('stopRecord').disabled=recorder.state!=='recording';$('cancelRecord').disabled=idle;
+}
+const recorder=new LocalRecorder({onState:state=>{
+  if(state==='requesting')acquisitionStatus.textContent='Solicitando permiso de micrófono…';
+  if(state==='recording')acquisitionStatus.textContent='Grabando… máximo 60 s. Pulsa Terminar.';
+  if(state==='stopping')acquisitionStatus.textContent='Finalizando grabación…';
+  setBusy(state!=='idle');
+},onError:message=>{acquisitionStatus.textContent=message},onResult:blob=>{
+  const params=recordParams;recordParams=null;if(params)acquireAudio(blob,params)
+}});
+$('audioRights').onchange=acquisitionControls;
+$('usePlayhead').onclick=()=>{$('audioPosition').value=String(Math.min(59.9,transport.snapshot().position).toFixed(2))};
+function acquireParams(type,name){
+  const seconds=$('audioPosition').value.trim()===''?NaN:Number($('audioPosition').value);
+  if(!Number.isFinite(seconds)||seconds<0||seconds>=60)throw new Error('Posición válida: 0 a menos de 60 s');
+  if(!$('audioRights').checked)throw new Error('Confirma derechos y consentimiento');
+  return {type,name,authorized:true,seconds};
+}
+async function acquireAudio(raw,params){
+  if(busy)return;ensureSession();
+  const old={current:history.current,past:[...history.past],future:[...history.future]},previousBlobs=blobs;
+  setBusy(true);acquisitionStatus.textContent='Preparando audio local…';
+  try{
+    const {asset,blob}=await prepareAcquiredAudio(raw,params),startTick=Math.round(params.seconds*session.tempoMap[0].bpm*PPQ/60);
+    const next=history.apply({type:'addAsset',asset,startTick,name:asset.provenance.name});
+    const nextBlobs=retainAudio(history,{...blobs,[asset.id]:blob}),result=await renderArrangement(next,nextBlobs);
+    blobs=nextBlobs;session=next;dirty=true;
+    showAudio(result.blob,{seconds:result.duration,bpm:next.tempoMap[0].bpm});
+    acquisitionStatus.textContent='Audio añadido a una pista nueva. Guarda el proyecto.';
+    $('timelineStatus').textContent=result.clipped?'Aviso: '+result.clipped+' muestras saturadas en la mezcla.':'Audio listo para recortar o dividir.';
+    projectStatus.textContent='Cambios de audio sin guardar.';
+  }catch(error){Object.assign(history,old);blobs=previousBlobs;acquisitionStatus.textContent=error.message}
+  finally{$('audioRights').checked=false;timeline.render();setBusy(false)}
+}
+$('audioFile').onchange=()=>{
+  const file=$('audioFile').files?.[0];$('audioFile').value='';if(!file)return;
+  try{const name=file.name.replace(/\.[^.]+$/,'').slice(0,120)||'Audio importado';acquireAudio(file,acquireParams('imported',name))}
+  catch(error){acquisitionStatus.textContent=error.message}
+};
+$('recordAudio').onclick=()=>{
+  try{recordParams=acquireParams('recorded','Grabación '+new Date().toLocaleTimeString());recorder.maxMs=Math.min(59500,Math.floor((60-recordParams.seconds)*1000)-100);if(recorder.maxMs<100)throw new Error('No queda espacio para grabar');transport.pause();recorder.start({authorized:true})}
+  catch(error){acquisitionStatus.textContent=error.message}
+};
+$('stopRecord').onclick=()=>recorder.stop();
+$('cancelRecord').onclick=()=>{recordParams=null;recorder.cancel();acquisitionStatus.textContent='Grabación cancelada.'};
+window.addEventListener('pagehide',()=>{if(recorder.state!=='idle'){recordParams=null;recorder.cancel()}});
 function controls(){
   for(const id of ['go','prompt','style','duration','bpm','projectTitle','newProject','savedProjects'])$(id).disabled=busy;
   $('saveProject').disabled=busy||!store||!session;
   $('openProject').disabled=busy||!store||!$('savedProjects').value;
-  renderTransport();
+  renderTransport();acquisitionControls();
 }
 function setBusy(value){if(value)transport.pause();busy=value;timeline.setBusy(value);controls()}
 function showAudio(blob,input){
   if(lastUrl)URL.revokeObjectURL(lastUrl);
   lastUrl=blob?URL.createObjectURL(blob):undefined;
   if(blob)$('save').href=lastUrl;else $('save').removeAttribute('href');
-  $('save').hidden=!blob;$('result').style.display='block';
+  $('save').hidden=!blob;switchMode('daw');
   seeking=false;if(blob)transport.load(blob,{duration:input.seconds,bpm:input.bpm});else transport.clear();refreshLoop();$('transportError').textContent='';
 }
 function clearAudio(){
   if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=undefined;
-  transport.clear();seeking=false;refreshLoop();history=null;timeline.setHistory(null);$('save').removeAttribute('href');$('result').style.display='none';
+  transport.clear();seeking=false;refreshLoop();history=null;timeline.setHistory(null);$('save').removeAttribute('href');$('save').hidden=true;
 }
 function config(){return validateRenderConfig({style:$('style').value,seconds:Number($('duration').value),bpm:Number(bpm.value),prompt:$('prompt').value})}
 async function refreshProjects(selected=''){
@@ -83,7 +143,7 @@ $('savedProjects').onchange=controls;
 $('projectTitle').oninput=()=>{if(session)dirty=true};
 const discard=()=>!dirty||window.confirm('Hay cambios sin guardar. ¿Continuar?');
 $('go').onclick=async()=>{
-  if(session&&!window.confirm('La nueva generación sustituirá la línea de tiempo actual. ¿Continuar?'))return;
+  if(session?.assets.length&&!window.confirm('La nueva generación sustituirá la línea de tiempo actual. ¿Continuar?'))return;
   setBusy(true);status.textContent='Mezclando batería, bajo, acordes y melodías…';
   try{
     const input=config();await new Promise(r=>setTimeout(r,40));const blob=await renderNative(input);
@@ -109,17 +169,16 @@ $('openProject').onclick=async()=>{
   if(!store||!$('savedProjects').value||!discard())return;setBusy(true);
   try{
     const opened=await store.load($('savedProjects').value),generator=opened.session.metadata.generator;
-    if(!generator)throw new Error('Proyecto sin configuración musical');
     const arrangement=await renderArrangement(opened.session,opened.blobs);
-    session=opened.session;blobs=opened.blobs;dirty=false;$('projectTitle').value=session.title;
-    const input=generator.config;$('prompt').value=input.prompt;$('style').value=input.style;$('duration').value=String(input.seconds);bpm.value=String(input.bpm);bpm.oninput();
+    session=opened.session;blobs=opened.blobs;$('audioRights').checked=false;dirty=false;$('projectTitle').value=session.title;
+    if(generator){const input=generator.config;$('prompt').value=input.prompt;$('style').value=input.style;$('duration').value=String(input.seconds)}else{$('prompt').value=''}bpm.value=String(session.tempoMap[0].bpm);bpm.oninput();
     startTimeline(session);showAudio(arrangement.blob,{seconds:arrangement.duration,bpm:session.tempoMap[0].bpm});status.textContent='Línea de tiempo recuperada desde este navegador.';
     projectStatus.textContent='Proyecto abierto · revisión '+session.revision;
   }catch(error){projectStatus.textContent='No se abrió: '+error.message}finally{setBusy(false)}
 };
 $('newProject').onclick=()=>{
-  if(!discard())return;dirty=false;session=null;blobs={};$('projectTitle').value='Nuevo proyecto';$('savedProjects').value='';clearAudio();
-  status.textContent='Genera una nueva mezcla local.';projectStatus.textContent='Nuevo proyecto sin guardar.';controls();
+  if(!discard())return;$('audioRights').checked=false;dirty=false;session=null;blobs={};$('projectTitle').value='Nuevo proyecto';$('savedProjects').value='';clearAudio();
+  if(mode==='daw')ensureSession();status.textContent='Genera una nueva mezcla local.';projectStatus.textContent='Nuevo proyecto sin guardar.';controls();
 };
 controls();
 (async()=>{

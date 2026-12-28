@@ -41,7 +41,7 @@ Secuencia: refactor y composición propia → interpretación musical/MIDI y pis
 |---|---|---|
 | DAW-01 | Transporte/reloj Web Audio, play/pause/stop, posición musical, metrónomo, loop y seek | Implementado en rama aislada; 57/57 pruebas (20 nuevas), smoke real preview PASS y WAV válido; validación física pendiente |
 | DAW-02 | Timeline/pistas/clips/undo-redo; zoom, snap, edición no destructiva, reproducción/exportación de arreglo | Implementado en rama aislada; 75/75 pruebas (18 nuevas), smoke preview edición y recuperación WAV PASS; validación física pendiente |
-| DAW-03 | Grabación/importación autorizada, edición no destructiva | DAW-02 |
+| DAW-03 | Audio Recorder & Editor: acceso directo, grabación/importación autorizada, división y edición no destructiva | Implementado en rama aislada; 94/94 pruebas (19 nuevas); verificación real de micrófono pendiente |
 | DAW-04 | MIDI/Piano Roll | DAW-01/02 |
 | DAW-05 | Step Sequencer | DAW-04 |
 | DAW-06 | Instrument Studio | DAW-04/05, AE-05 |
@@ -57,13 +57,13 @@ Secuencia: refactor y composición propia → interpretación musical/MIDI y pis
 | DAW-16 | Collaboration | DAW-14, identidad/seguridad |
 | DAW-17 | Commercial Bridge | SS-12, DAW-13, licencias |
 
-DAW-01 implementa el transporte sobre la mezcla estéreo y la sesión SS-00B; DAW-02 incorpora edición multipista básica de clips de la mezcla existente; DAW-03–17 siguen planificados. Todavía no hay importación/grabación, stems independientes, MIDI ni time stretching. Se conservan hitos v0.5 Foundation (SS-00A/B, DAW-01); v0.6 DAW Lite; v0.7 Production; v0.8 Hybrid; v0.9 Professional Beta; v1.0 Studio. AE-00/01 se coordinan temprano, tras inventario y autorización separada; no se crea repositorio nuevo desde esta fase.
+DAW-01 implementa el transporte sobre la mezcla estéreo y la sesión SS-00B; DAW-02 incorpora edición multipista básica de clips de la mezcla existente; DAW-03 incorpora entrada directa al DAW vacío, captura/importación local y división de clips con persistencia v2 compatible con v1; DAW-04–17 siguen planificados. Todavía no hay overdub sincronizado, stems generados independientes, MIDI ni time stretching. Se conservan hitos v0.5 Foundation (SS-00A/B, DAW-01); v0.6 DAW Lite; v0.7 Production; v0.8 Hybrid; v0.9 Professional Beta; v1.0 Studio. AE-00/01 se coordinan temprano, tras inventario y autorización separada; no se crea repositorio nuevo desde esta fase.
 
 ## Orden inmediato
 - P0: comprobar Mac/iPhone, 15/30/60 s, BPM extremos, repetición y descarga/lectura de archivo, memoria y errores. Mantener IA externa sin habilitar; diseñar auth y cuota.
 - P0: completar SS-00B/DAW-01 físico (Mac/iPhone), revisar paridad y recuperación ante cuota; AE-00/01 en su propio proyecto/chat con autorización separada.
-- P1: DAW-02 validación física y DAW-03 Audio Recorder & Editor; conservar persistencia básica y paridad del transporte. BR Audio Engine se coordina mediante contratos, sin cambios desde este proyecto.
+- P1: DAW-01–03 validación física y DAW-04 MIDI/Piano Roll como próxima fase; conservar persistencia básica y paridad del transporte. BR Audio Engine se coordina mediante contratos, sin cambios desde este proyecto.
 - P2: composición e IA musical propias, FX e híbrido; evaluar modelos locales con licencia. IA externa solo opt-in futuro con seguridad y costos verificados.
 - P3: comercial y colaboración con autorización y contratos.
 
-Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOUNDATION.md). [Implementación SS-00B](docs/SS-00B.md). [Implementación DAW-01](docs/DAW-01.md). [Implementación DAW-02](docs/DAW-02.md). Rama aislada, sin cambios de main o producción.
+Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOUNDATION.md). [Implementación SS-00B](docs/SS-00B.md). [Implementación DAW-01](docs/DAW-01.md). [Implementación DAW-02](docs/DAW-02.md). [Implementación DAW-03](docs/DAW-03.md). Rama aislada, sin cambios de main o producción.

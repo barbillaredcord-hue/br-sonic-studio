@@ -1,4 +1,4 @@
-import {validateSession,PPQ,SAMPLE_RATE} from '../project/session.mjs';
+import {validateSession,upgradeSession,PPQ,SAMPLE_RATE} from '../project/session.mjs';
 export const MAX_SECONDS=60, HISTORY_LIMIT=40, MAX_CLIPS=128;
 const fail=message=>{throw new Error(message)};
 const check=(ok,msg)=>{if(!ok)fail(msg)};
@@ -24,8 +24,16 @@ function locate(s,id){for(const t of s.tracks){const c=t.clips.find(c=>c.id===id
 function audioTrack(s,id){const t=track(s,id);check(t.type==='audio','Solo pistas de audio en DAW-02');return t}
 function unique(s,id){check(typeof id==='string'&&!s.tracks.some(t=>t.id===id||t.clips.some(c=>c.id===id)),'Identificador repetido')}
 export function applyEdit(session,command){
-  validateSession(session);const s=clone(session);const bpm=s.tempoMap[0].bpm;
+  validateSession(session);const s=clone(upgradeSession(session));const bpm=s.tempoMap[0].bpm;
   switch(command.type){
+    case 'addAsset':{
+      const a=clone(command.asset),id=command.trackId??uid(),clipId=command.clipId??uid();
+      check(!s.assets.some(x=>x.id===a.id),'Asset repetido');unique(s,id);unique(s,clipId);check(id!==clipId,'Identificador repetido');
+      check(s.tracks.length<32&&s.assets.length<32,'Máximo 32 pistas y assets');
+      const startTick=snapTick(command.startTick??0,0),durationTicks=Math.floor(a.frames*PPQ*bpm/(60*SAMPLE_RATE));
+      check(durationTicks>0,'Audio demasiado corto');s.assets.push(a);
+      s.tracks.push({id,type:'audio',name:command.name||'Audio',clips:[{id:clipId,trackId:id,assetId:a.id,startTick,durationTicks,sourceOffsetFrames:0,gainDb:0}],gainDb:0,pan:0,mute:false,solo:false,busId:'master',fx:[]});break
+    }
     case 'addTrack':{const id=command.id??uid();unique(s,id);check(s.tracks.length<32,'Máximo 32 pistas');s.tracks.push({id,type:'audio',name:command.name||'Pista '+(s.tracks.length+1),clips:[],gainDb:0,pan:0,mute:false,solo:false,busId:'master',fx:[]});break}
     case 'renameTrack':track(s,command.trackId).name=command.name;break;
     case 'moveTrack':{const i=s.tracks.findIndex(t=>t.id===command.trackId);check(i>=0&&[-1,1].includes(command.direction),'Orden inválido');const j=i+command.direction;if(j>=0&&j<s.tracks.length)[s.tracks[i],s.tracks[j]]=[s.tracks[j],s.tracks[i]];break}
@@ -47,6 +55,13 @@ export function applyEdit(session,command){
       check(offset+ticksToFrames(duration,bpm)<=a.frames+1,'Recorte excede el audio original');
       c.sourceOffsetFrames=offset;c.durationTicks=duration;break
     }
+    case 'splitClip':{
+      const {t,c}=locate(s,command.clipId),id=command.id??uid();unique(s,id);
+      const split=snapTick(command.atTick,command.grid??0),left=split-c.startTick;
+      check(left>0&&left<c.durationTicks,'El cursor debe estar dentro del clip');
+      const right={...c,id,startTick:split,durationTicks:c.durationTicks-left,sourceOffsetFrames:c.sourceOffsetFrames+ticksToFrames(left,bpm)};
+      c.durationTicks=left;t.clips.push(right);break
+    }
     case 'removeClip':{const {t,c}=locate(s,command.clipId);t.clips=t.clips.filter(x=>x.id!==c.id);break}
     case 'editClip':{
       const {t,c}=locate(s,command.clipId),dest=audioTrack(s,command.trackId??t.id),a=s.assets.find(a=>a.id===c.assetId);
@@ -60,7 +75,7 @@ export function applyEdit(session,command){
 }
 export class TimelineHistory {
   constructor(session){this.reset(session)}
-  reset(session){this.current=clone(validateSession(session));this.past=[];this.future=[];return this.current}
+  reset(session){this.current=clone(upgradeSession(session));this.past=[];this.future=[];return this.current}
   apply(command){const next=applyEdit(this.current,command);if(JSON.stringify(next)===JSON.stringify(this.current))return this.current;this.past.push(this.current);if(this.past.length>HISTORY_LIMIT)this.past.shift();this.current=next;this.future=[];return next}
   undo(){if(!this.past.length)return this.current;this.future.push(this.current);this.current=this.past.pop();return this.current}
   redo(){if(!this.future.length)return this.current;this.past.push(this.current);this.current=this.future.pop();return this.current}

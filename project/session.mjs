@@ -1,5 +1,5 @@
 import {validateRenderConfig,NATIVE_ENGINE_VERSION} from './native-engine.mjs';
-export const SCHEMA_VERSION=1, PPQ=960, SAMPLE_RATE=32000;
+export const SCHEMA_VERSION=2, PPQ=960, SAMPLE_RATE=32000;
 const check=(condition,message)=>{if(!condition)throw new Error(message)};
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const int=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
@@ -11,7 +11,7 @@ const keys=(x,allowed)=>obj(x)&&Object.keys(x).every(k=>allowed.includes(k));
 const uuid=()=>globalThis.crypto.randomUUID();
 export function validateSession(s){
   check(keys(s,['schemaVersion','id','revision','title','ppq','sampleRate','tempoMap','timeSignature','tracks','assets','masterBus','metadata']),'Sesión inválida');
-  check(s.schemaVersion===SCHEMA_VERSION,'Versión de sesión no compatible');
+  check([1,SCHEMA_VERSION].includes(s.schemaVersion),'Versión de sesión no compatible');
   check(id(s.id)&&int(s.revision,0,Number.MAX_SAFE_INTEGER)&&text(s.title,120),'Identidad/revisión inválida');
   check(s.ppq===PPQ&&s.sampleRate===SAMPLE_RATE,'Unidades inválidas');
   check(Array.isArray(s.tempoMap)&&s.tempoMap.length===1&&keys(s.tempoMap[0],['tick','bpm'])&&s.tempoMap[0].tick===0&&int(s.tempoMap[0].bpm,60,160),'Tempo inválido (solo tempo constante v1)');
@@ -30,7 +30,9 @@ export function validateSession(s){
     check(id(a.id)&&!assets.has(a.id)&&a.storageRef===a.id&&a.ownerId==='local','Identidad de asset inválida');
     check(a.mediaType==='audio/wav'&&a.sampleRate===SAMPLE_RATE&&a.channels===2&&int(a.frames,1,60*SAMPLE_RATE)&&a.byteLength===44+a.frames*4,'Formato inválido');
     check(typeof a.checksum==='string'&&/^[a-f0-9]{64}$/.test(a.checksum),'Checksum inválido');
-    check(keys(a.provenance,['type','engine','engineVersion'])&&a.provenance.type==='original'&&a.provenance.engine==='br-native'&&a.provenance.engineVersion===NATIVE_ENGINE_VERSION,'Procedencia no compatible');
+    const native=keys(a.provenance,['type','engine','engineVersion'])&&a.provenance.type==='original'&&a.provenance.engine==='br-native'&&a.provenance.engineVersion===NATIVE_ENGINE_VERSION;
+    const acquired=s.schemaVersion===2&&keys(a.provenance,['type','name','sourceMime','authorized','acquiredAt'])&&['imported','recorded'].includes(a.provenance.type)&&text(a.provenance.name,120)&&typeof a.provenance.sourceMime==='string'&&a.provenance.sourceMime.length<=120&&a.provenance.authorized===true&&date(a.provenance.acquiredAt);
+    check(native||acquired,'Procedencia no compatible');
     assets.set(a.id,a);
   }
   const trackIds=new Set(),clipIds=new Set(),used=new Set();
@@ -51,9 +53,10 @@ export function validateSession(s){
   check(used.size===assets.size,'Asset sin clip');return s;
 }
 export function createSession({title='Nuevo proyecto',bpm=90,now=new Date().toISOString(),id:sessionId=uuid()}={}){
-  return validateSession({schemaVersion:1,id:sessionId,revision:0,title,ppq:PPQ,sampleRate:SAMPLE_RATE,tempoMap:[{tick:0,bpm}],timeSignature:{numerator:4,denominator:4},tracks:[],assets:[],masterBus:{id:'master',gainDb:0},metadata:{createdAt:now,updatedAt:now,generator:null}});
+  return validateSession({schemaVersion:SCHEMA_VERSION,id:sessionId,revision:0,title,ppq:PPQ,sampleRate:SAMPLE_RATE,tempoMap:[{tick:0,bpm}],timeSignature:{numerator:4,denominator:4},tracks:[],assets:[],masterBus:{id:'master',gainDb:0},metadata:{createdAt:now,updatedAt:now,generator:null}});
 }
-export function importSession(json){check(typeof json==='string'&&json.length<=2_000_000,'Documento inválido');return validateSession(JSON.parse(json))}
+export function upgradeSession(session){validateSession(session);return session.schemaVersion===1?validateSession({...structuredClone(session),schemaVersion:SCHEMA_VERSION}):session}
+export function importSession(json){check(typeof json==='string'&&json.length<=2_000_000,'Documento inválido');return upgradeSession(JSON.parse(json))}
 export function serializeSession(session){return JSON.stringify(validateSession(session))}
 export async function inspectWav(blob){
   check(blob instanceof Blob&&blob.size>=48&&blob.size<=44+60*SAMPLE_RATE*4,'WAV inválido');
@@ -64,7 +67,7 @@ export async function inspectWav(blob){
   return {frames,checksum,byteLength:b.byteLength};
 }
 export async function attachNativeMix(session,config,blob,{assetId=uuid(),trackId=uuid(),clipId=uuid(),now=new Date().toISOString()}={}){
-  validateSession(session);config=validateRenderConfig(config);const info=await inspectWav(blob);
+  session=upgradeSession(session);config=validateRenderConfig(config);const info=await inspectWav(blob);
   check(info.frames===config.seconds*SAMPLE_RATE,'Duración WAV no coincide');
   const asset={id:assetId,mediaType:'audio/wav',sampleRate:SAMPLE_RATE,channels:2,...info,storageRef:assetId,provenance:{type:'original',engine:'br-native',engineVersion:NATIVE_ENGINE_VERSION},ownerId:'local'};
   const clip={id:clipId,trackId,assetId,startTick:0,durationTicks:Math.round(config.seconds*config.bpm*PPQ/60),sourceOffsetFrames:0,gainDb:0};

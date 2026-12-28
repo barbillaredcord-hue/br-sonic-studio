@@ -2,7 +2,7 @@ import {PPQ,SAMPLE_RATE} from '../project/session.mjs';
 import {timelineDuration,snapTick} from './timeline.mjs';
 const $=id=>document.getElementById(id);
 const decimal=n=>String(Number(n.toFixed(5)));
-export function createTimelineUI({onEdit,onUndo,onRedo,onSeek}){
+export function createTimelineUI({onEdit,onUndo,onRedo,onSeek,getPosition=()=>0}){
   let history=null,trackId=null,clipId=null,busy=false;
   const clip=()=>history?.current.tracks.flatMap(t=>t.clips).find(c=>c.id===clipId);
   const grid=()=>Number($('snapGrid').value);
@@ -42,7 +42,7 @@ export function createTimelineUI({onEdit,onUndo,onRedo,onSeek}){
     $('undoEdit').disabled=busy||!history.past.length;$('redoEdit').disabled=busy||!history.future.length;
     for(const id of ['trackName','renameTrack','removeTrack','trackUp','trackDown'])$(id).disabled=busy||!t;
     if(t){$('trackUp').disabled=busy||tracks.indexOf(t)===0;$('trackDown').disabled=busy||tracks.indexOf(t)===tracks.length-1}
-    for(const id of ['clipPosition','clipLength','clipOffset','clipTarget','applyClip','copyClip','removeClip'])$(id).disabled=busy||!c;
+    for(const id of ['clipPosition','clipLength','clipOffset','clipTarget','applyClip','copyClip','splitClip','removeClip'])$(id).disabled=busy||!c;
   }
   $('timelineZoom').oninput=render;$('selectedTrack').onchange=()=>{trackId=$('selectedTrack').value;render()};$('selectedClip').onchange=()=>chooseClip($('selectedClip').value);
   const act=c=>onEdit(c);
@@ -51,6 +51,7 @@ export function createTimelineUI({onEdit,onUndo,onRedo,onSeek}){
   $('trackUp').onclick=()=>act({type:'moveTrack',trackId,direction:-1});$('trackDown').onclick=()=>act({type:'moveTrack',trackId,direction:1});
   $('removeTrack').onclick=()=>act({type:'removeTrack',trackId});
   $('removeClip').onclick=()=>act({type:'removeClip',clipId});
+  $('splitClip').onclick=()=>{if(clip())act({type:'splitClip',clipId,atTick:getPosition()*history.current.tempoMap[0].bpm*PPQ/60,grid:grid()})};
   $('copyClip').onclick=()=>{const c=clip();if(c)act({type:'copyClip',clipId,trackId:$('clipTarget').value,startTick:c.startTick+c.durationTicks,grid:0})};
   $('applyClip').onclick=()=>{const c=clip();if(!c)return;
     const numeric=id=>$(id).value.trim()===''?NaN:Number($(id).value);
