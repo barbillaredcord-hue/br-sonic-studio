@@ -326,3 +326,30 @@ test('professional step sequencer edits velocity, bars and duplicate patterns',a
  await overview.locator('[data-bar="1"]').click();
  await expect(grid.locator('button[data-pitch="38"][data-step="16"]')).toHaveAttribute('aria-pressed','true');
 });
+
+test('professional mixing console filters channels without altering mix',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('http://127.0.0.1:8080');
+ await page.locator('#dawTab').click();
+ const nav=page.locator('#studioNav');
+ await nav.locator('[data-view=midi]').click();
+ await page.locator('#addMidiTrack').click();await page.locator('#midiApply').click();
+ await nav.locator('[data-view=drums]').click();await page.locator('#drumNew').click();
+ await nav.locator('[data-view=mixer]').click();
+ const filter=page.locator('#mixerFilter'),midi=page.locator('#mixerChannels .mixer-midi'),master=page.locator('#mixerMaster');
+ await expect(page.locator('#mixerFilterCount')).toHaveText('2 / 2');
+ await expect(master.locator('.mixer-db-scale')).toHaveText('0-12-24-36-48-60');
+ await expect(midi.locator('.mixer-rms')).toContainText('RMS');
+ await expect(midi.locator('.mixer-headroom')).toContainText('Margen');
+ await midi.locator('.mixer-fader').fill('-6');
+ await expect(midi.locator('.mixer-fader')).toHaveValue('-6');
+ await filter.selectOption('drum');await expect(midi).toHaveCount(0);
+ await expect(page.locator('#mixerFilterCount')).toHaveText('1 / 2');
+ await expect(master.locator('.mixer-fader')).toBeVisible();
+ await filter.selectOption('audio');await expect(page.locator('.mixer-empty')).toContainText('No hay canales');
+ await filter.selectOption('midi');await expect(midi.locator('.mixer-fader')).toHaveValue('-6');
+ await midi.locator('.solo').click();await expect(midi.locator('.mixer-channel-state')).toHaveText('Solo');
+ await filter.selectOption('all');
+ await expect(page.locator('#mixerChannels .mixer-drum .mixer-channel-state')).toHaveText('Fuera de solo');
+ await expect(page.locator('#mixerFilterCount')).toHaveText('2 / 2');
+});
