@@ -124,3 +124,22 @@ test('multitrack ZIP download and invalidation',async({page})=>{
  await expect(link).toBeHidden();
  await expect(button).toBeDisabled();
 });
+
+test('studio navigation preserves session and transport',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await page.locator('#dawTab').click();
+ const nav=page.locator('#studioNav');
+ await nav.locator('[data-view=midi]').click();
+ await expect(page.locator('#midiPanel')).toBeVisible();
+ await expect(page.locator('#timelinePanel')).toBeHidden();
+ await page.locator('#addMidiTrack').click();
+ await page.locator('#midiApply').click();
+ await nav.locator('[data-view=mixer]').click();
+ await expect(page.locator('#mixerChannels .mixer-midi')).toHaveCount(1);
+ await expect(page.locator('.transport')).toBeVisible();
+ await expect(page.locator('#midiPanel')).toBeHidden();
+ await nav.locator('[data-view=all]').click();
+ await expect(page.locator('#midiPanel')).toBeVisible();
+ await expect(page.locator('#timelinePanel')).toBeVisible();
+ await expect(nav.locator('[data-view=all]')).toHaveAttribute('aria-pressed','true');
+});
