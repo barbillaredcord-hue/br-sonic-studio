@@ -143,3 +143,37 @@ test('studio navigation preserves session and transport',async({page})=>{
  await expect(page.locator('#timelinePanel')).toBeVisible();
  await expect(nav.locator('[data-view=all]')).toHaveAttribute('aria-pressed','true');
 });
+
+test('compact transport remains available across modules on mobile',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('http://127.0.0.1:8080');
+ await page.locator('#dawTab').click();
+ const dock=page.locator('#studioDock'),nav=page.locator('#studioNav');
+ await expect(dock).toBeVisible();
+ await expect(page.locator('#transportSeek')).toBeVisible();
+ await expect(page.locator('#transportSettings')).not.toHaveAttribute('open','');
+ await page.locator('#transportSettings summary').click();
+ await expect(page.locator('#loopStart')).toBeVisible();
+ await page.locator('#transportSettings summary').click();
+ await expect(page.locator('#loopStart')).toBeHidden();
+ await page.evaluate(()=>window.scrollTo(0,document.getElementById('result').getBoundingClientRect().top+window.scrollY+100));
+ await expect.poll(async()=>Math.abs((await dock.boundingBox()).y)).toBeLessThan(3);
+ expect((await dock.boundingBox()).height).toBeLessThan(245);
+ await expect(page.locator('#transportPlay')).toBeInViewport();
+ await expect(page.locator('#transportStop')).toBeInViewport();
+ await nav.locator('[data-view=project]').click();
+ await expect(page.locator('#result #projectPanel')).toBeVisible();
+ await expect(page.locator('#transportPlay')).toBeInViewport();
+ await nav.locator('[data-view=midi]').click();
+ await page.locator('#addMidiTrack').click();
+ await page.locator('#midiApply').click();
+ await expect(page.locator('#transportPlay')).toBeEnabled();
+ await nav.locator('[data-view=mixer]').click();
+ await expect(page.locator('#mixerChannels .mixer-midi')).toHaveCount(1);
+ await page.locator('#homeTab').click();
+ await expect(dock).toBeHidden();
+ await expect(page.locator('main > #projectPanel')).toBeVisible();
+ await page.locator('#dawTab').click();
+ await expect(dock).toBeVisible();
+ await expect(page.locator('#mixerChannels .mixer-midi')).toHaveCount(1);
+});
