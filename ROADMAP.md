@@ -4,7 +4,7 @@ Actualización 27/12/2026. Basado en Music Ecosystem v2.0; no modifica su numera
 | Fase | Alcance | Estado |
 |---|---|---|
 | SS-00A | Foundation & Audit | Auditoría técnica ejecutada: 14/14 regresiones, 12/12 renders preview, WAV binario verificado (1 descarga); pendiente validación física y perfil de RAM |
-| SS-00B | Project Foundation: sesión, assets, pistas, tempo, derechos, tests | Implementado en rama aislada: sesión v1, WAV/activos, revisiones, guardado local IndexedDB, adaptador BR Native; validación navegador físico pendiente |
+| SS-00B | Project Foundation: sesión, assets, pistas, tempo, derechos, tests | Implementado en rama aislada: sesión v1, WAV/activos, revisiones, guardado local IndexedDB, adaptador BR Native; 37/37 pruebas, smoke preview de guardado/recarga y conflicto PASS; validación física pendiente |
 | SS-01 | Smart Composition | Planificado |
 | SS-02 | Instrumental Studio, exportación multipista real | Planificado |
 | SS-03 | Lyrics Studio | Planificado |
@@ -61,7 +61,7 @@ Todos los DAW están planificados; SS-00B implementa la base de sesión y guarda
 
 ## Orden inmediato
 - P0: comprobar Mac/iPhone, 15/30/60 s, BPM extremos, repetición y descarga/lectura de archivo, memoria y errores. Mantener IA externa sin habilitar; diseñar auth y cuota.
-- P0: validar SS-00B en preview/navegadores; revisar paridad física y recuperación. Preparar DAW-01 transporte y AE-00/01 con autorización separada.
+- P0: completar SS-00B físico (smoke preview aprobado); revisar paridad y recuperación ante cuota. Preparar DAW-01 transporte y AE-00/01 con autorización separada.
 - P1: DAW-01 transporte estable, luego DAW-02/03 más persistencia básica; paridad y criterio de extracción de Audio Engine.
 - P2: composición e IA musical propias, FX e híbrido; evaluar modelos locales con licencia. IA externa solo opt-in futuro con seguridad y costos verificados.
 - P3: comercial y colaboración con autorización y contratos.
