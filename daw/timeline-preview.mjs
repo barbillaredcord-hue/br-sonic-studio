@@ -264,3 +264,38 @@ export async function renderArrangement(
     trackMeters
   };
 }
+
+/** Export existing tracks, not source separation. Master gain is excluded. */
+export async function renderTrackExports(session, blobs, {mode='mixed'}={}) {
+  validateSession(session);
+  if (!['mixed','dry'].includes(mode)) throw new Error('Modo de exportacion invalido');
+  session=structuredClone(session);
+  const bpm=session.tempoMap[0].bpm, duration=timelineDuration(session);
+  const length=Math.round(duration*SAMPLE_RATE);
+  const clips=session.tracks.flatMap(t=>t.clips);
+  if (!length || duration>MAX_SECONDS || clips.length>MAX_CLIPS ||
+      clips.reduce((n,c)=>n+ticksToFrames(c.durationTicks,bpm),0)>SAMPLE_RATE*360 ||
+      length*session.tracks.length*4>64*1024*1024) throw new Error('Limites de exportacion superados');
+  const data=new Map();
+  for(const a of session.assets){
+    const blob=blobs[a.id],info=await inspectWav(blob);
+    if(info.checksum!==a.checksum||info.frames!==a.frames) throw new Error('Integridad del audio invalida');
+    data.set(a.id,new DataView(await blob.arrayBuffer()));
+  }
+  const left=new Float32Array(length),right=new Float32Array(length);
+  const solo=session.tracks.some(t=>t.solo),files=[];
+  for(const [i,original] of session.tracks.entries()){
+    left.fill(0);right.fill(0);
+    const t=mode==='dry'?{...original,gainDb:0,pan:0,mute:false,solo:false}:original;
+    const audible=mode==='dry'||(!t.mute&&(!solo||t.solo));
+    if(audible){
+      if(t.type==='audio')renderAudioTrack(t,session,data,left,right,bpm);
+      if(t.type==='midi')renderMidiTrack(t,left,right,bpm,0);
+      if(t.type==='drum')renderDrumTrack(t,left,right,bpm,0);
+    }
+    const name=String(i+1).padStart(2,'0')+'-'+(t.name.normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').slice(0,60)||'track')+'.wav';
+    const blob=wav({numberOfChannels:2,length,sampleRate:SAMPLE_RATE,getChannelData:i=>i?right:left});
+    files.push({name,blob,trackId:t.id,meters:measureStereo(left,right),audible});
+  }
+  return {files,manifest:{version:1,mode,bpm,duration,frames:length,sampleRate:SAMPLE_RATE,channels:2,bits:16,masterGainApplied:false,masterGainDb:session.masterBus.gainDb,tracks:files.map((f,i)=>({file:f.name,id:f.trackId,name:session.tracks[i].name,type:session.tracks[i].type,gainDb:session.tracks[i].gainDb,pan:session.tracks[i].pan,mute:session.tracks[i].mute,solo:session.tracks[i].solo,audible:f.audible,clippedSamples:f.meters.clippedSamples}))}};
+}
