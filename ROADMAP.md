@@ -39,7 +39,7 @@ Secuencia: refactor y composición propia → interpretación musical/MIDI y pis
 ## DAW Studio (dentro de Sonic)
 | Fase | Entregable | Dependencia |
 |---|---|---|
-| DAW-01 | Transporte/reloj, BPM, compás, loop, seek | SS-00A/B, validación física |
+| DAW-01 | Transporte/reloj Web Audio, play/pause/stop, posición musical, metrónomo, loop y seek | Implementado en rama aislada; 57/57 pruebas (20 nuevas); validación física pendiente |
 | DAW-02 | Timeline/pistas/clips/undo-redo | DAW-01, DAW-14 básico |
 | DAW-03 | Grabación/importación autorizada, edición no destructiva | DAW-02 |
 | DAW-04 | MIDI/Piano Roll | DAW-01/02 |
@@ -57,13 +57,13 @@ Secuencia: refactor y composición propia → interpretación musical/MIDI y pis
 | DAW-16 | Collaboration | DAW-14, identidad/seguridad |
 | DAW-17 | Commercial Bridge | SS-12, DAW-13, licencias |
 
-Todos los DAW están planificados; SS-00B implementa la base de sesión y guardado, no el transporte ni la edición del DAW. Se conservan hitos v0.5 Foundation (SS-00A/B, DAW-01); v0.6 DAW Lite; v0.7 Production; v0.8 Hybrid; v0.9 Professional Beta; v1.0 Studio. AE-00/01 se coordinan temprano, tras inventario y autorización separada; no se crea repositorio nuevo desde esta fase.
+DAW-01 implementa el transporte sobre la mezcla estéreo y la sesión SS-00B; DAW-02–17 siguen planificados. Todavía no hay editor multipista ni time stretching. Se conservan hitos v0.5 Foundation (SS-00A/B, DAW-01); v0.6 DAW Lite; v0.7 Production; v0.8 Hybrid; v0.9 Professional Beta; v1.0 Studio. AE-00/01 se coordinan temprano, tras inventario y autorización separada; no se crea repositorio nuevo desde esta fase.
 
 ## Orden inmediato
 - P0: comprobar Mac/iPhone, 15/30/60 s, BPM extremos, repetición y descarga/lectura de archivo, memoria y errores. Mantener IA externa sin habilitar; diseñar auth y cuota.
-- P0: completar SS-00B físico (smoke preview aprobado); revisar paridad y recuperación ante cuota. Preparar DAW-01 transporte y AE-00/01 con autorización separada.
-- P1: DAW-01 transporte estable, luego DAW-02/03 más persistencia básica; paridad y criterio de extracción de Audio Engine.
+- P0: completar SS-00B/DAW-01 físico (Mac/iPhone), revisar paridad y recuperación ante cuota; AE-00/01 en su propio proyecto/chat con autorización separada.
+- P1: DAW-02 Timeline & Tracks tras validación de DAW-01; DAW-03 y persistencia básica. BR Audio Engine se coordina mediante contratos, sin cambios desde este proyecto.
 - P2: composición e IA musical propias, FX e híbrido; evaluar modelos locales con licencia. IA externa solo opt-in futuro con seguridad y costos verificados.
 - P3: comercial y colaboración con autorización y contratos.
 
-Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOUNDATION.md). [Implementación SS-00B](docs/SS-00B.md). Rama aislada, sin cambios de main o producción.
+Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOUNDATION.md). [Implementación SS-00B](docs/SS-00B.md). [Implementación DAW-01](docs/DAW-01.md). Rama aislada, sin cambios de main o producción.

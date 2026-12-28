@@ -1,24 +1,55 @@
 import {renderNative,validateRenderConfig} from './project/native-engine.mjs';
 import {createSession,attachNativeMix} from './project/session.mjs';
 import {openProjectStore} from './project/store.mjs';
+import {WebAudioTransport} from './daw/web-audio-transport.mjs';
 
 const $=id=>document.getElementById(id);
 let lastUrl,session=null,blobs={},store=null,busy=false,dirty=false;
 const bpm=$('bpm'), status=$('status'), projectStatus=$('projectStatus');
 bpm.oninput=()=>{$('bpmLabel').textContent=bpm.value};
+let seeking=false;
+const transport=new WebAudioTransport({onChange:renderTransport,onError:message=>{$('transportError').textContent=message}});
+function timeLabel(seconds){const cs=Math.floor(Math.max(0,seconds)*100+1e-7);return String(Math.floor(cs/6000)).padStart(2,'0')+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+'.'+String(cs%100).padStart(2,'0')}
+function renderTransport(s=transport.snapshot()){
+  const ready=s.duration>0,active=ready&&!busy&&!s.pending;
+  $('transportState').textContent=s.pending?'Preparando audio':({playing:'Reproduciendo',paused:'En pausa',stopped:'Detenido'})[s.state];
+  $('transportTime').textContent=timeLabel(seeking?Number($('transportSeek').value):s.position)+' / '+timeLabel(s.duration);
+  $('musicalPosition').textContent='Compás '+s.bar+' · Pulso '+s.beat+' · '+s.bpm+' BPM · 4/4';
+  $('transportSeek').max=String(s.duration);if(!seeking)$('transportSeek').value=String(s.position);
+  $('transportPlay').disabled=!active||s.state==='playing';$('transportPause').disabled=!active||s.state!=='playing';
+  $('transportStop').disabled=busy||!ready||(!s.pending&&s.state==='stopped'&&s.position===0);
+  for(const id of ['transportSeek','metronome','loopEnabled','loopStart','loopEnd','loopApply'])$(id).disabled=!active;
+  $('metronome').checked=s.metronome;
+}
+function refreshLoop(s=transport.snapshot()){$('loopStart').value=String(s.loop.start);$('loopEnd').value=String(s.loop.end);$('loopEnd').max=String(s.duration);$('loopStart').max=String(Math.max(0,s.duration-.25));$('loopEnabled').checked=s.loop.enabled}
+const transportAction=action=>{try{$('transportError').textContent='';action()}catch(e){$('transportError').textContent=e.message;refreshLoop()}};
+$('transportPlay').onclick=()=>{$('transportError').textContent='';transport.play().catch(()=>{})};
+$('transportPause').onclick=()=>transport.pause();
+$('transportStop').onclick=()=>transport.stop();
+$('transportSeek').oninput=()=>{seeking=true;renderTransport()};
+$('transportSeek').onchange=()=>{seeking=false;transportAction(()=>transport.seek(Number($('transportSeek').value)))};
+$('transportSeek').onblur=()=>{seeking=false;renderTransport()};
+$('metronome').onchange=()=>transport.setMetronome($('metronome').checked);
+const applyLoop=()=>transportAction(()=>{if(!$('loopStart').value||!$('loopEnd').value)throw new Error('Introduce inicio y fin del loop');transport.setLoop({enabled:$('loopEnabled').checked,start:Number($('loopStart').value),end:Number($('loopEnd').value)});refreshLoop()});
+$('loopEnabled').onchange=applyLoop;$('loopApply').onclick=applyLoop;
+function paint(){if(transport.model.state==='playing')renderTransport();requestAnimationFrame(paint)}
+requestAnimationFrame(paint);
+window.addEventListener('pagehide',()=>transport.pause());
 function controls(){
   for(const id of ['go','prompt','style','duration','bpm','projectTitle','newProject','savedProjects'])$(id).disabled=busy;
   $('saveProject').disabled=busy||!store||!session||!session.assets.length;
   $('openProject').disabled=busy||!store||!$('savedProjects').value;
+  renderTransport();
 }
-function setBusy(value){busy=value;controls()}
-function showAudio(blob){
+function setBusy(value){if(value)transport.pause();busy=value;controls()}
+function showAudio(blob,input){
   if(lastUrl)URL.revokeObjectURL(lastUrl);
-  lastUrl=URL.createObjectURL(blob);$('player').src=lastUrl;$('save').href=lastUrl;$('result').style.display='block';
+  lastUrl=URL.createObjectURL(blob);$('save').href=lastUrl;$('result').style.display='block';
+  seeking=false;transport.load(blob,{duration:input.seconds,bpm:input.bpm});refreshLoop();$('transportError').textContent='';
 }
 function clearAudio(){
   if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=undefined;
-  $('player').removeAttribute('src');$('player').load();$('save').removeAttribute('href');$('result').style.display='none';
+  transport.clear();seeking=false;refreshLoop();$('save').removeAttribute('href');$('result').style.display='none';
 }
 function config(){return validateRenderConfig({style:$('style').value,seconds:Number($('duration').value),bpm:Number(bpm.value),prompt:$('prompt').value})}
 async function refreshProjects(selected=''){
@@ -35,7 +66,7 @@ $('go').onclick=async()=>{
   setBusy(true);status.textContent='Mezclando batería, bajo, acordes y melodías…';
   try{
     const input=config();await new Promise(r=>setTimeout(r,40));const blob=await renderNative(input);
-    showAudio(blob);status.textContent='Mezcla lista en WAV estéreo. Sin servicios externos.';
+    showAudio(blob,input);status.textContent='Mezcla lista en WAV estéreo. Sin servicios externos.';
     // A failed local persistence setup must not take away a successfully generated WAV.
     try{
       const base=session??createSession({title:$('projectTitle').value.trim()||'Nuevo proyecto',bpm:input.bpm});
@@ -59,7 +90,7 @@ $('openProject').onclick=async()=>{
     if(!mix||!generator)throw new Error('Proyecto sin mezcla reproducible');
     session=opened.session;blobs=opened.blobs;dirty=false;$('projectTitle').value=session.title;
     const input=generator.config;$('prompt').value=input.prompt;$('style').value=input.style;$('duration').value=String(input.seconds);bpm.value=String(input.bpm);bpm.oninput();
-    showAudio(blobs[mix.id]);status.textContent='Mezcla recuperada desde este navegador.';
+    showAudio(blobs[mix.id],input);status.textContent='Mezcla recuperada desde este navegador.';
     projectStatus.textContent='Proyecto abierto · revisión '+session.revision;
   }catch(error){projectStatus.textContent='No se abrió: '+error.message}finally{setBusy(false)}
 };
