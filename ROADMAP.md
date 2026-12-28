@@ -1,14 +1,14 @@
-# BR Sonic Studio — Roadmap v0.5 Foundation
+# BR Sonic Studio — Roadmap v0.5 Foundation — Native-first
 Actualización 27/12/2026. Basado en Music Ecosystem v2.0; no modifica su numeración. Estado describe evidencia, no porcentaje estimado.
 
 | Fase | Alcance | Estado |
 |---|---|---|
 | SS-00A | Foundation & Audit | Auditoría técnica ejecutada: 14/14 regresiones, 12/12 renders preview, WAV binario verificado (1 descarga); pendiente validación física y perfil de RAM |
-| SS-00B | Project Foundation: sesión, assets, pistas, tempo, derechos, tests | Siguiente recomendado, condicionado a autorización; contrato preliminar documentado |
+| SS-00B | Project Foundation: sesión, assets, pistas, tempo, derechos, tests | Implementado en rama aislada: sesión v1, WAV/activos, revisiones, guardado local IndexedDB, adaptador BR Native; validación navegador físico pendiente |
 | SS-01 | Smart Composition | Planificado |
 | SS-02 | Instrumental Studio, exportación multipista real | Planificado |
 | SS-03 | Lyrics Studio | Planificado |
-| SS-04 | Music AI, adaptadores, colas, cuotas, costos/procedencia | Planificado; seguridad y pruebas del proveedor obligatorias |
+| SS-04 | BR Music AI: interpretación musical, adaptador local, generación original, colas y procedencia | Planificado; IA externa opcional desactivada por defecto |
 | SS-05 | Voice Studio autorizado | Planificado |
 | SS-06 | Track Studio (DAW-01–06) | Planificado |
 | SS-07 | Smart Mixing (DAW-07–09) | Planificado |
@@ -17,6 +17,24 @@ Actualización 27/12/2026. Basado en Music Ecosystem v2.0; no modifica su numera
 | SS-10 | Music Recognition | Planificado; análisis no reproductivo |
 | SS-11 | Audio Engine Bridge | Planificado; contrato desde SS-00B |
 | SS-12 | Beat Room Bridge | Planificado; publicación con confirmación explícita |
+
+## Estrategia aprobada: IA musical propia
+BR Audio Engine será el motor principal de Sonic Studio. BR Native (síntesis procedural y composición por reglas) es el punto de partida, no un modelo neuronal entrenado. No depender de créditos de terceros. Local AI usará únicamente modelos y datos con derechos/licencias compatibles; BR Cloud AI será infraestructura propia si se justifica. La IA externa permanece aislada y apagada por defecto, sin fallback automático, sin consumir créditos. Su activación futura requiere autorización, presupuesto, identidad/cuotas y pruebas adicionales.
+
+| Etapa | Entregable | Dependencia / gate |
+|---|---|---|
+| AE-00/01 | Inventario, licencia, extracción controlada y contrato versión 1 | SS-00A/B, pruebas de paridad; autorización separada de repositorio |
+| AE-02/03 | Análisis y Music Intelligence (tempo, tonalidad, contexto y confianza) | Fixtures originales/autorizados, métricas |
+| AE-04 | Smart Composition: ritmo, armonía, estructura, MIDI original, interpretación de prompts | SS-01, plan de eventos verificable |
+| AE-05 | Sound Engine: instrumentos, síntesis, scheduler, stems reales | DAW-01/05/06; pruebas de audio y rendimiento |
+| AE-06 | Processing Engine: formatos, efectos, medición | WAV y roundtrip |
+| AE-07/08 | Stem y Voice Engine | Material autorizado, consentimiento y límites |
+| AE-09/10 | Mixing y Mastering Engine | Buses, métricas y calidad verificable |
+| AE-11 | Local AI Model Manager y experimentos con modelos abiertos | Evaluar licencias, datos, RAM, inferencia y cómputo antes de seleccionar modelo; sin entrenamiento masivo inicial |
+| AE-12 | Performance Engine | Perfil Mac/iPhone, cancelación, CPU/RAM |
+| AE-13/14 | API/SDK y Ecosystem Bridge; eventual BR Cloud AI | Compatibilidad, auth, cuotas internas, costos de infraestructura |
+
+Secuencia: refactor y composición propia → interpretación musical/MIDI y pistas reales → instrumentos/mezcla → inferencia local y experimentos con datos autorizados → IA vocal consentida → posible entrenamiento especializado y nube propia. No afirmar modelos propios avanzados hasta tener evidencia.
 
 ## DAW Studio (dentro de Sonic)
 | Fase | Entregable | Dependencia |
@@ -39,13 +57,13 @@ Actualización 27/12/2026. Basado en Music Ecosystem v2.0; no modifica su numera
 | DAW-16 | Collaboration | DAW-14, identidad/seguridad |
 | DAW-17 | Commercial Bridge | SS-12, DAW-13, licencias |
 
-Todos los DAW están planificados, no implementados. Se conservan hitos v0.5 Foundation (SS-00A/B, DAW-01); v0.6 DAW Lite; v0.7 Production; v0.8 Hybrid; v0.9 Professional Beta; v1.0 Studio. AE-00/01 se coordinan temprano, tras inventario y autorización separada; no se crea repositorio nuevo desde esta fase.
+Todos los DAW están planificados; SS-00B implementa la base de sesión y guardado, no el transporte ni la edición del DAW. Se conservan hitos v0.5 Foundation (SS-00A/B, DAW-01); v0.6 DAW Lite; v0.7 Production; v0.8 Hybrid; v0.9 Professional Beta; v1.0 Studio. AE-00/01 se coordinan temprano, tras inventario y autorización separada; no se crea repositorio nuevo desde esta fase.
 
 ## Orden inmediato
 - P0: comprobar Mac/iPhone, 15/30/60 s, BPM extremos, repetición y descarga/lectura de archivo, memoria y errores. Mantener IA externa sin habilitar; diseñar auth y cuota.
-- P0: SS-00B contrato versionado, validación de sesión y assets, persistencia básica y regresión; diseño DAW-01.
+- P0: validar SS-00B en preview/navegadores; revisar paridad física y recuperación. Preparar DAW-01 transporte y AE-00/01 con autorización separada.
 - P1: DAW-01 transporte estable, luego DAW-02/03 más persistencia básica; paridad y criterio de extracción de Audio Engine.
-- P2: capacidades musicales avanzadas, FX, híbrido, IA externa solo tras seguridad y costos verificados.
+- P2: composición e IA musical propias, FX e híbrido; evaluar modelos locales con licencia. IA externa solo opt-in futuro con seguridad y costos verificados.
 - P3: comercial y colaboración con autorización y contratos.
 
-Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOUNDATION.md). Rama de auditoría aislada, sin cambios de main o producción.
+Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOUNDATION.md). [Implementación SS-00B](docs/SS-00B.md). Rama aislada, sin cambios de main o producción.

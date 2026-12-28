@@ -1,24 +1,75 @@
-(()=>{'use strict';
+import {renderNative,validateRenderConfig} from './project/native-engine.mjs';
+import {createSession,attachNativeMix} from './project/session.mjs';
+import {openProjectStore} from './project/store.mjs';
+
 const $=id=>document.getElementById(id);
-$('bpm').oninput=()=>{$('bpmLabel').textContent=$('bpm').value};
-let lastUrl;
-const hash=s=>{let h=2166136261;for(const ch of s){h=Math.imul(h^ch.charCodeAt(0),16777619)}return h>>>0};
-function rng(seed){let x=seed||1;return()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296}}
-function wav(audio){const n=audio.numberOfChannels,len=audio.length,buf=new ArrayBuffer(44+len*n*2),v=new DataView(buf);let p=0;function str(s){for(const ch of s)v.setUint8(p++,ch.charCodeAt(0))}function u16(x){v.setUint16(p,x,true);p+=2}function u32(x){v.setUint32(p,x,true);p+=4}str('RIFF');u32(36+len*n*2);str('WAVEfmt ');u32(16);u16(1);u16(n);u32(audio.sampleRate);u32(audio.sampleRate*n*2);u16(n*2);u16(16);str('data');u32(len*n*2);const data=Array.from({length:n},(_,i)=>audio.getChannelData(i));for(let i=0;i<len;i++)for(let c=0;c<n;c++){const x=Math.max(-1,Math.min(1,data[c][i]));u16(x<0?Math.round(x*32768)+65536:Math.round(x*32767))}return new Blob([buf],{type:'audio/wav'})}
-function synth(ctx,dest,{t,d,f,wave='sine',volume=.1,attack=.01,release=.16,cutoff=8000,pan=0,detune=0}){if(t>=ctx.length/ctx.sampleRate-.03)return;d=Math.max(.04,Math.min(d,ctx.length/ctx.sampleRate-t-.01));const o=ctx.createOscillator(),g=ctx.createGain(),filter=ctx.createBiquadFilter(),stereo=ctx.createStereoPanner();o.type=wave;o.frequency.value=f;o.detune.value=detune;filter.type='lowpass';filter.frequency.value=cutoff;stereo.pan.value=pan;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),t+Math.min(attack,d*.35));g.gain.setTargetAtTime(.0001,Math.max(t+.02,t+d-release),Math.max(.015,release/4));o.connect(filter).connect(g).connect(stereo).connect(dest);o.start(t);o.stop(t+d)}
-function drum(ctx,dest,t,type,random,volume=1){if(t>=ctx.length/ctx.sampleRate-.08)return;const duration=type==='kick'?.32:type==='snare'?.18:.075,n=Math.ceil(ctx.sampleRate*duration),buffer=ctx.createBuffer(1,n,ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<n;i++){const x=i/ctx.sampleRate,env=Math.exp(-x*(type==='kick'?18:type==='snare'?26:70));const noise=random()*2-1;if(type==='kick')data[i]=(Math.sin(2*Math.PI*(49*x+85*x*Math.exp(-x*34)))+.12*noise)*env*.8;else if(type==='snare')data[i]=(noise*.82+Math.sin(2*Math.PI*175*x)*.18)*env*.56;else data[i]=noise*env*.28}const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=buffer;filter.type=type==='kick'?'lowpass':'highpass';filter.frequency.value=type==='kick'?350:type==='snare'?850:5500;gain.gain.value=volume;source.connect(filter).connect(gain).connect(dest);source.start(t)}
-function render(){return new Promise(async(resolve,reject)=>{try{const style=$('style').value,seconds=Number($('duration').value),bpm=Number($('bpm').value),rate=32000,ctx=new OfflineAudioContext(2,Math.ceil(seconds*rate),rate),seed=hash($('prompt').value+'|'+style),random=rng(seed),beat=60/bpm,barDur=beat*4,bars=Math.ceil(seconds/barDur),rootMidi=45+(seed%8),scale=style==='pop'?[0,2,4,5,7,9,11]:style==='electro'?[0,2,3,5,7,9,10]:[0,2,3,5,7,8,10],progressions=[[0,5,3,4],[0,3,5,4],[0,4,5,3]],progression=progressions[seed%progressions.length],swing=style==='rap'?.11:style==='lofi'?.08:.015;
-const bus=ctx.createGain(),compressor=ctx.createDynamicsCompressor(),master=ctx.createGain();compressor.threshold.value=-19;compressor.knee.value=17;compressor.ratio.value=3.5;compressor.attack.value=.008;compressor.release.value=.2;master.gain.value=.83;bus.connect(compressor).connect(master).connect(ctx.destination);
-const delay=ctx.createDelay(.5),feedback=ctx.createGain(),wet=ctx.createGain();delay.delayTime.value=beat*.375;feedback.gain.value=.21;wet.gain.value=.12;bus.connect(delay);delay.connect(feedback).connect(delay);delay.connect(wet).connect(compressor);
-const hz=m=>440*Math.pow(2,(m-69)/12),stepToMidi=(degree,oct=0)=>rootMidi+scale[((degree%7)+7)%7]+12*(Math.floor(degree/7)+oct);
-const padWave=style==='electro'?'sawtooth':'triangle',leadWave=style==='electro'?'square':style==='lofi'?'sine':'triangle';
-for(let bar=0;bar<bars;bar++){const start=bar*barDur,part=bar/bars,full=part>.1&&part<.88,degree=progression[bar%4],midi=stepToMidi(degree),chord=[0,2,4].map(i=>stepToMidi(degree+i));const padVolume=style==='rap'?.023:.034;for(let i=0;i<3;i++)synth(ctx,bus,{t:start,d:Math.min(barDur*.98,seconds-start),f:hz(chord[i]+12),wave:padWave,volume:padVolume,attack:.1,release:.55,cutoff:style==='electro'?1600:1100,pan:(i-1)*.42,detune:(i-1)*5});
-for(let step=0;step<16;step++){const t=start+step*beat/4+(step%2?swing*beat:0);if(t>=seconds-.08)continue;const b=step/4;
-if(full||part<.1&&step%8===0){if(step%8===0||style==='rap'&&step===11)drum(ctx,bus,t,'kick',random,style==='lofi'?.68:.94);if(step===4||step===12)drum(ctx,bus,t,'snare',random,style==='lofi'?.55:.8);if(step%2===0||style==='electro')drum(ctx,bus,t,'hat',random,.42+random()*.12)}
-if(step%4===0||style==='rap'&&step===14){const bassMidi=midi-12+(step===12?7:0);synth(ctx,bus,{t,d:beat*(style==='rap'?.86:.64),f:hz(bassMidi),wave:'sine',volume:style==='rap'?.19:.13,attack:.012,release:.18,cutoff:280});synth(ctx,bus,{t,d:beat*.43,f:hz(bassMidi),wave:'triangle',volume:.035,attack:.006,release:.12,cutoff:500})}
-if(step%2===0&&random()<(full?.49:.22)){const index=(Math.floor(step/2)+bar*3+seed)%7,lead=stepToMidi(degree+index,2);synth(ctx,bus,{t,d:beat*(style==='lofi'?.65:.38),f:hz(lead),wave:leadWave,volume:style==='rap'?.046:.065,attack:.008,release:.17,cutoff:style==='electro'?3200:1700,pan:random()*.5-.25})}
-if((style==='pop'||style==='electro')&&step%4===2){const f=hz(chord[1]+12);synth(ctx,bus,{t,d:beat*.24,f,wave:'triangle',volume:.032,attack:.008,release:.11,cutoff:1400,pan:-.35})}
-}}
-const audio=await ctx.startRendering();resolve(wav(audio))}catch(e){reject(e)}})}
-$('go').onclick=async()=>{const button=$('go');button.disabled=true;$('status').textContent='Mezclando batería, bajo, acordes y melodías…';await new Promise(r=>setTimeout(r,40));try{const blob=await render();if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=URL.createObjectURL(blob);$('player').src=lastUrl;$('save').href=lastUrl;$('result').style.display='block';$('status').textContent='Mezcla lista en WAV estéreo. Sin costo ni PIN.'}catch(e){$('status').textContent='Error al generar: '+e.message}finally{button.disabled=false}};
+let lastUrl,session=null,blobs={},store=null,busy=false,dirty=false;
+const bpm=$('bpm'), status=$('status'), projectStatus=$('projectStatus');
+bpm.oninput=()=>{$('bpmLabel').textContent=bpm.value};
+function controls(){
+  for(const id of ['go','prompt','style','duration','bpm','projectTitle','newProject','savedProjects'])$(id).disabled=busy;
+  $('saveProject').disabled=busy||!store||!session||!session.assets.length;
+  $('openProject').disabled=busy||!store||!$('savedProjects').value;
+}
+function setBusy(value){busy=value;controls()}
+function showAudio(blob){
+  if(lastUrl)URL.revokeObjectURL(lastUrl);
+  lastUrl=URL.createObjectURL(blob);$('player').src=lastUrl;$('save').href=lastUrl;$('result').style.display='block';
+}
+function clearAudio(){
+  if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=undefined;
+  $('player').removeAttribute('src');$('player').load();$('save').removeAttribute('href');$('result').style.display='none';
+}
+function config(){return validateRenderConfig({style:$('style').value,seconds:Number($('duration').value),bpm:Number(bpm.value),prompt:$('prompt').value})}
+async function refreshProjects(selected=''){
+  if(!store)return;
+  const list=await store.list(),select=$('savedProjects');
+  select.replaceChildren(new Option('Selecciona un proyecto',''));
+  for(const item of list)select.add(new Option(item.title+' · r'+item.revision,item.id));
+  select.value=selected;controls();
+}
+$('savedProjects').onchange=controls;
+$('projectTitle').oninput=()=>{if(session)dirty=true};
+const discard=()=>!dirty||window.confirm('Hay cambios sin guardar. ¿Continuar?');
+$('go').onclick=async()=>{
+  setBusy(true);status.textContent='Mezclando batería, bajo, acordes y melodías…';
+  try{
+    const input=config();await new Promise(r=>setTimeout(r,40));const blob=await renderNative(input);
+    showAudio(blob);status.textContent='Mezcla lista en WAV estéreo. Sin servicios externos.';
+    // A failed local persistence setup must not take away a successfully generated WAV.
+    try{
+      const base=session??createSession({title:$('projectTitle').value.trim()||'Nuevo proyecto',bpm:input.bpm});
+      session=await attachNativeMix({...base,title:$('projectTitle').value.trim()||'Nuevo proyecto'},input,blob);
+      blobs={[session.assets[0].id]:blob};dirty=true;projectStatus.textContent='Mezcla lista para guardar localmente.';
+    }catch(error){session=null;blobs={};dirty=false;projectStatus.textContent='Audio descargable; no fue posible preparar el proyecto: '+error.message}
+  }catch(error){status.textContent='Error al generar: '+error.message}finally{setBusy(false)}
+};
+$('saveProject').onclick=async()=>{
+  if(!store||!session)return;setBusy(true);
+  try{
+    session=await store.save({...session,title:$('projectTitle').value.trim()||'Nuevo proyecto'},blobs);
+    dirty=false;projectStatus.textContent='Guardado en este navegador · revisión '+session.revision;
+    await refreshProjects(session.id);
+  }catch(error){projectStatus.textContent='No se guardó: '+error.message}finally{setBusy(false)}
+};
+$('openProject').onclick=async()=>{
+  if(!store||!$('savedProjects').value||!discard())return;setBusy(true);
+  try{
+    const opened=await store.load($('savedProjects').value),mix=opened.session.assets[0],generator=opened.session.metadata.generator;
+    if(!mix||!generator)throw new Error('Proyecto sin mezcla reproducible');
+    session=opened.session;blobs=opened.blobs;dirty=false;$('projectTitle').value=session.title;
+    const input=generator.config;$('prompt').value=input.prompt;$('style').value=input.style;$('duration').value=String(input.seconds);bpm.value=String(input.bpm);bpm.oninput();
+    showAudio(blobs[mix.id]);status.textContent='Mezcla recuperada desde este navegador.';
+    projectStatus.textContent='Proyecto abierto · revisión '+session.revision;
+  }catch(error){projectStatus.textContent='No se abrió: '+error.message}finally{setBusy(false)}
+};
+$('newProject').onclick=()=>{
+  if(!discard())return;dirty=false;session=null;blobs={};$('projectTitle').value='Nuevo proyecto';$('savedProjects').value='';clearAudio();
+  status.textContent='Genera una nueva mezcla local.';projectStatus.textContent='Nuevo proyecto sin guardar.';controls();
+};
+controls();
+(async()=>{
+  try{store=await openProjectStore();await refreshProjects();projectStatus.textContent='Los proyectos se guardan únicamente en este navegador.'}
+  catch(error){dirty=false;projectStatus.textContent='Guardado local no disponible: '+error.message}
+  finally{controls()}
 })();

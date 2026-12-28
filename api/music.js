@@ -4,6 +4,7 @@ const HEADERS = () => ({ Authorization: "Key " + process.env.FAL_KEY, "Content-T
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Método no permitido" });
+  if (process.env.BR_EXTERNAL_AI_ENABLED !== "true") return res.status(503).json({ error: "IA externa desactivada" });
   if (!process.env.FAL_KEY || !process.env.BR_SONIC_ADMIN_PIN) return res.status(503).json({ error: "Servicio no configurado" });
   const crypto = require("node:crypto");
   const expected = Buffer.from(process.env.BR_SONIC_ADMIN_PIN);

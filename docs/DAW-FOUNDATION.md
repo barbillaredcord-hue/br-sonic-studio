@@ -27,3 +27,6 @@ Estados stopped, playing, paused; posición, seek, loop, tempo/compás y reloj d
 3. Añadir contrato de adaptador local con sutura para BR Audio Engine; probar paridad por configuración y métricas.
 4. Diseñar transport y render jobs cancelables; fijar tolerancias después del benchmark físico.
 5. Confirmar titularidad/procedencia, límites y seguridad antes de independizar AE-00/01. DAW-02 solo tras DAW-01 y persistencia básica.
+
+## Actualización SS-00B
+El contrato v1 de sesión, adaptador BR Native y persistencia IndexedDB ya tienen implementación inicial; consultar [SS-00B](SS-00B.md) para límites y resultados. El transporte y los jobs cancelables siguen en DAW-01/fases posteriores. Ningún modelo de IA avanzado ni motor separado fue creado.
