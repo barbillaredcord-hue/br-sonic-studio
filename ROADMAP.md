@@ -45,7 +45,7 @@ Secuencia: refactor y composición propia → interpretación musical/MIDI y pis
 | DAW-04 | MIDI & Piano Roll: notas editables, clips, WAV de referencia y exportación SMF | Implementado en rama aislada; 112/112 pruebas (18 nuevas), smoke preview edición, persistencia y MIDI/WAV PASS; validación física pendiente |
 | DAW-05 | Step Sequencer: patrones de percusión editables, intensidad, MIDI GM y WAV de referencia | Implementado en rama aislada; 130/130 pruebas (18 nuevas), smoke preview patrón, persistencia y MIDI/WAV PASS; validación física pendiente |
 | DAW-06 | Instrument Studio | DAW-04/05, AE-05 |
-| DAW-07 | Mixing Console | A–E.4 implementadas; CI 187/187 unitarias + 2/2 navegador; F persistencia/exportación en validación; G y dispositivos físicos pendientes |
+| DAW-07 | Mixing Console | A–E.4 implementadas; CI 187/187 unitarias + 2/2 navegador; F persistencia/exportación validada en CI (191 unitarias + 6 navegador); G y dispositivos físicos pendientes |
 | DAW-08 | FX Rack | DAW-07, AE-06 |
 | DAW-09 | Automatización | DAW-07/08 |
 | DAW-10 | Stem Studio | AE-07, DAW-03 |
@@ -70,5 +70,5 @@ Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOU
 
 ## DAW-07 — evidencia de desarrollo
 - A–E.4: controles, medidores offline, master y UI; [CI #4](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52260133300): 187 pruebas unitarias y 2 de navegador (Chromium y WebKit emulado) aprobadas.
-- F: validar persistencia IndexedDB y exportación WAV; stems de pistas existentes se evaluarán por separado, sin confundirlos con separación de fuentes DAW-10.
+- F: persistencia IndexedDB, recuperación WAV idéntica SHA-256, exportación de pistas alineadas Mixed/Dry y ZIP con CRC32/manifiesto, descarga e invalidación de ZIP obsoleto verificadas en [CI #13](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52262678866): 191 unitarias + 6 navegador. Límite PCM 64 MiB; master excluido de pistas; no separación de fuentes DAW-10. Validación física pendiente.
 - G: rendimiento, precisión, validación física y cierre pendientes. Sin cambios a main, producción ni BR Audio Engine.
