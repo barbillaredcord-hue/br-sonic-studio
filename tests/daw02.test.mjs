@@ -31,4 +31,15 @@ test('actual trim and duplicate create exact frame lengths',async()=>{const {ses
 test('trim source offset actually changes sampled PCM',async()=>{const {session:s}=await fixture();const a=new Float32Array(15*SAMPLE_RATE);a[32000]=.5;const blob=wav({numberOfChannels:2,length:a.length,sampleRate:SAMPLE_RATE,getChannelData:()=>a});const session=await attachNativeMix(s,cfg,blob,{assetId:'other',trackId:'track',clipId:'otherclip',now});const x=edit(session,'trimClip',{clipId:'otherclip',durationTicks:PPQ,sourceOffsetFrames:32000});const r=await renderArrangement(x,{other:blob}),v=await samples(r.blob);assert.equal(v.getInt16(44,true),16384)});
 test('simultaneous clips sum and count saturation instead of hiding clipping',async()=>{const {session:s,blobs}=await fixture(.75);const x=edit(s,'copyClip',{clipId:'clip',id:'copy',startTick:0});const r=await renderArrangement(x,blobs),v=await samples(r.blob);assert.equal(r.clipped,15*SAMPLE_RATE*2);assert.equal(v.getInt16(44,true),32767);assert.equal(v.getInt16(46,true),-32768)});
 test('mute and solo are honored by arrangement playback',async()=>{const {session:s,blobs}=await fixture();const x=structuredClone(s);x.tracks[0].mute=true;const r=await renderArrangement(x,blobs),v=await samples(r.blob);assert.equal(v.getInt16(44,true),0);let y=edit(s,'addTrack',{id:'silent'});y.tracks[1].solo=true;const r2=await renderArrangement(y,blobs);assert.equal((await samples(r2.blob)).getInt16(44,true),0)});
-test('empty arrangement and corrupt blob safe handling',async()=>{const {session:s,blobs}=await fixture();const x=edit(s,'removeClip',{clipId:'clip'});assert.deepEqual(await renderArrangement(x,{}),{blob:null,duration:0,clipped:0});await assert.rejects(renderArrangement(s,{asset:new Blob(['corrupt'])}));await assert.rejects(renderArrangement(s,{}))});
+test('empty arrangement and corrupt blob safe handling',async()=>{const {session:s,blobs}=await fixture();const x=edit(s,'removeClip',{clipId:'clip'});const empty=await renderArrangement(x,{});
+assert.equal(empty.blob,null);
+assert.equal(empty.duration,0);
+assert.equal(empty.clipped,0);
+assert.equal(empty.meters.peak,0);
+assert.equal(empty.meters.rms,0);
+assert.equal(empty.meters.peakDb,-120);
+assert.equal(empty.meters.clipping,false);
+assert.equal(empty.meters.clippedSamples,0);
+assert.equal(empty.meters.left.samples,0);
+assert.equal(empty.meters.right.samples,0);
+await assert.rejects(renderArrangement(s,{asset:new Blob(['corrupt'])}));await assert.rejects(renderArrangement(s,{}))});

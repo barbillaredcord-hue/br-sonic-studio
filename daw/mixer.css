@@ -1,0 +1,308 @@
+
+/* BR Sonic Studio — DAW-07 Mixing Console */
+
+#mixerPanel {
+  --mixer-accent: #bd8aff;
+  background: #17121f;
+  border: 1px solid #59446f;
+  border-radius: 14px;
+  padding: 14px;
+  min-width: 0;
+  margin: 14px 0;
+}
+
+#mixerPanel[hidden] {
+  display: none;
+}
+
+.mixer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.mixer-head h2 {
+  font-size: 20px;
+  margin: 0;
+}
+
+#mixerReset {
+  width: auto;
+  font-size: 12px;
+  padding: 10px 14px;
+  background: #392b4b;
+  border: 1px solid #80629c;
+}
+
+.mixer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  gap: 8px;
+  min-width: 0;
+}
+
+#mixerChannels {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  min-width: 0;
+  padding-bottom: 8px;
+  overscroll-behavior-x: contain;
+  scrollbar-color: #80629c #17121f;
+}
+
+#mixerMaster {
+  min-width: 0;
+}
+
+.mixer-strip {
+  --channel-color: #bd8aff;
+  flex: 0 0 132px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  background: #241c30;
+  border: 1px solid #514060;
+  border-top: 4px solid var(--channel-color);
+  border-radius: 9px;
+  padding: 9px;
+}
+
+.mixer-audio {
+  --channel-color: #68b8ed;
+}
+
+.mixer-midi {
+  --channel-color: #28c5b3;
+}
+
+.mixer-drum {
+  --channel-color: #eca755;
+}
+
+.mixer-master {
+  --channel-color: #c49aff;
+  background: #30233f;
+  height: 100%;
+}
+
+.mixer-strip.inaudible {
+  background: #1b1722;
+  border-top-color: #746b80;
+}
+
+.mixer-track-name {
+  font-size: 13px;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mixer-track-type {
+  color: var(--channel-color);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.mixer-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+}
+
+.mixer-label {
+  font-size: 10px;
+  color: #d0c1df;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mixer-value {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--channel-color);
+}
+
+#mixerPanel input[type="range"] {
+  accent-color: var(--channel-color);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+.mixer-pan {
+  width: 100%;
+  height: 30px;
+}
+
+.mixer-toggles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.mixer-toggle {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 4px;
+  font-size: 13px;
+  background: #3b3049;
+  border: 1px solid #665477;
+  border-radius: 6px;
+}
+
+.mixer-toggle.mute.active {
+  background: #9c353f;
+  border-color: #ee6b77;
+}
+
+.mixer-toggle.solo.active {
+  background: #9a741e;
+  border-color: #f6cc67;
+}
+
+.mixer-strip-body {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  margin-top: auto;
+  min-height: 220px;
+}
+
+#mixerPanel .mixer-fader {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 32px;
+  height: 176px;
+}
+
+.mixer-meter-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mixer-stereo-meter {
+  display: flex;
+  gap: 4px;
+}
+
+.mixer-meter-channel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.mixer-meter-rail {
+  width: 9px;
+  height: 176px;
+  position: relative;
+  overflow: hidden;
+  background: #0c0a10;
+  border: 1px solid #514060;
+  border-radius: 3px;
+}
+
+.mixer-meter-fill {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(
+    to top,
+    #1fa963 0%,
+    #48d68b 75%,
+    #e7bc48 100%
+  );
+  transition: height 120ms ease;
+}
+
+.mixer-meter-fill.clipping {
+  background: #ed535f;
+}
+
+.mixer-meter-label {
+  color: #b8aac7;
+  font-size: 9px;
+}
+
+.mixer-peak {
+  font-size: 9px;
+  color: #c7bad5;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mixer-clip-indicator {
+  font-size: 10px;
+  color: #8d819a;
+  font-weight: 700;
+}
+
+.mixer-clip-indicator.active {
+  color: #ff6d79;
+}
+
+#mixerStatus {
+  margin-bottom: 0;
+  font-size: 12px;
+}
+
+#mixerPanel button:focus-visible,
+#mixerPanel input:focus-visible,
+#mixerChannels:focus-visible {
+  outline: 2px solid #e4c8ff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 550px) {
+  #mixerPanel {
+    padding: 9px;
+  }
+
+  .mixer-layout {
+    grid-template-columns: minmax(0, 1fr) 110px;
+    gap: 6px;
+  }
+
+  .mixer-strip {
+    flex-basis: 120px;
+    padding: 7px;
+  }
+
+  .mixer-master {
+    width: 110px;
+  }
+
+  .mixer-strip-body {
+    gap: 4px;
+  }
+
+  .mixer-meter-rail {
+    width: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mixer-meter-fill {
+    transition: none;
+  }
+}

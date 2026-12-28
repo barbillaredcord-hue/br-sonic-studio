@@ -1,3 +1,4 @@
+import {updateTrackMix,updateMasterGain,resetMixer} from './mixer.mjs';
 import {validateSession,upgradeSession,PPQ,SAMPLE_RATE} from '../project/session.mjs';
 import {DRUM_BAR,DRUM_STEP,DRUM_BARS,DRUM_PITCHES} from '../project/drum-contract.mjs';
 export const MAX_SECONDS=60, HISTORY_LIMIT=40, MAX_CLIPS=128;
@@ -30,6 +31,15 @@ function unique(s,id){check(typeof id==='string'&&!s.tracks.some(t=>t.id===id||t
 export function applyEdit(session,command){
   validateSession(session);const s=clone(upgradeSession(session));const bpm=s.tempoMap[0].bpm;
   switch(command.type){
+    case 'setTrackMix':
+      return normalize(updateTrackMix(s,command.trackId,command.patch));
+
+    case 'setMasterGain':
+      return normalize(updateMasterGain(s,command.gainDb));
+
+    case 'resetMixer':
+      return normalize(resetMixer(s));
+
     case 'addAsset':{
       const a=clone(command.asset),id=command.trackId??uid(),clipId=command.clipId??uid();
       check(!s.assets.some(x=>x.id===a.id),'Asset repetido');unique(s,id);unique(s,clipId);check(id!==clipId,'Identificador repetido');
