@@ -5,6 +5,7 @@ import {WebAudioTransport} from './daw/web-audio-transport.mjs';
 import {TimelineHistory} from './daw/timeline.mjs';
 import {renderArrangement} from './daw/timeline-preview.mjs';
 import {createDrumUI} from './daw/drum-ui.mjs';
+import {createMixerUI} from './daw/mixer-ui.mjs';
 import {createMidiUI} from './daw/midi-ui.mjs';
 import {createTimelineUI} from './daw/timeline-ui.mjs';
 import {prepareAcquiredAudio,LocalRecorder,retainAudio} from './daw/audio-acquisition.mjs';
@@ -17,6 +18,7 @@ let seeking=false,history=null,mode="home",recordParams=null;
 const timeline=createTimelineUI({onEdit:command=>editTimeline(()=>history.apply(command)),onUndo:()=>editTimeline(()=>history.undo()),onRedo:()=>editTimeline(()=>history.redo()),onSeek:seconds=>transportAction(()=>transport.seek(seconds)),getPosition:()=>transport.snapshot().position});
 const midi=createMidiUI({onEdit:command=>editTimeline(()=>history.apply(command)),getPosition:()=>transport.snapshot().position});
 const drum=createDrumUI({onEdit:command=>editTimeline(()=>history.apply(command)),getPosition:()=>transport.snapshot().position});
+const mixer=createMixerUI({onEdit:command=>editTimeline(()=>history.apply(command))});
 function switchMode(next){
   mode=next;$('generatorPanel').hidden=mode==='daw';$('result').style.display=mode==='daw'?'block':'none';
   $('homeTab').setAttribute('aria-pressed',String(mode==='home'));$('dawTab').setAttribute('aria-pressed',String(mode==='daw'));
@@ -24,7 +26,7 @@ function switchMode(next){
 function ensureSession(){if(!session){session=createSession({title:$('projectTitle').value.trim()||'Nuevo proyecto',bpm:Number(bpm.value)});blobs={};startTimeline(session)}}
 $('homeTab').onclick=()=>{transport.pause();switchMode('home')};
 $('dawTab').onclick=()=>{ensureSession();switchMode('daw');controls()};
-function startTimeline(s){$('drumStatus').textContent='Crea un patrón y activa los pasos.';$('midiStatus').textContent='Las notas se guardan en el proyecto; no requieren IA externa.';history=new TimelineHistory(s);timeline.setHistory(history);midi.setHistory(history);drum.setHistory(history);$('timelineStatus').textContent='Edita la mezcla sin modificar su archivo original.'}
+function startTimeline(s){$('drumStatus').textContent='Crea un patrón y activa los pasos.';$('midiStatus').textContent='Las notas se guardan en el proyecto; no requieren IA externa.';history=new TimelineHistory(s);timeline.setHistory(history);midi.setHistory(history);drum.setHistory(history);mixer.setHistory(history);$('timelineStatus').textContent='Edita la mezcla sin modificar su archivo original.'}
 async function editTimeline(change){
   if(busy||!history)return;
   const old={current:history.current,past:[...history.past],future:[...history.future]};
@@ -32,7 +34,7 @@ async function editTimeline(change){
   try{
     const next=change(),result=await renderArrangement(next,blobs),retained=retainAudio(history,blobs);
     session=next;blobs=retained;dirty=true;
-    showAudio(result.blob,{seconds:result.duration,bpm:next.tempoMap[0].bpm});
+    showAudio(result.blob,{seconds:result.duration,bpm:next.tempoMap[0].bpm});mixer.setMeters(result);
     $('timelineStatus').textContent=result.clipped?'Mezcla actualizada. Aviso: '+result.clipped+' muestras saturadas en la exportación.':'Mezcla actualizada. Guarda el proyecto para conservar los cambios.';
     projectStatus.textContent='Cambios de línea de tiempo sin guardar.';$('drumStatus').textContent='Patrón actualizado. Guarda el proyecto.';$('midiStatus').textContent='Proyecto actualizado. Guarda los cambios.';
   }catch(error){Object.assign(history,old);$('timelineStatus').textContent=error.message;$('midiStatus').textContent=error.message;$('drumStatus').textContent=error.message}
@@ -98,7 +100,7 @@ async function acquireAudio(raw,params){
     const next=history.apply({type:'addAsset',asset,startTick,name:asset.provenance.name});
     const nextBlobs=retainAudio(history,{...blobs,[asset.id]:blob}),result=await renderArrangement(next,nextBlobs);
     blobs=nextBlobs;session=next;dirty=true;
-    showAudio(result.blob,{seconds:result.duration,bpm:next.tempoMap[0].bpm});
+    showAudio(result.blob,{seconds:result.duration,bpm:next.tempoMap[0].bpm});mixer.setMeters(result);
     acquisitionStatus.textContent='Audio añadido a una pista nueva. Guarda el proyecto.';
     $('timelineStatus').textContent=result.clipped?'Aviso: '+result.clipped+' muestras saturadas en la mezcla.':'Audio listo para recortar o dividir.';
     projectStatus.textContent='Cambios de audio sin guardar.';
@@ -123,7 +125,7 @@ function controls(){
   $('openProject').disabled=busy||!store||!$('savedProjects').value;
   renderTransport();acquisitionControls();
 }
-function setBusy(value){if(value)transport.pause();busy=value;timeline.setBusy(value);midi.setBusy(value);drum.setBusy(value);controls()}
+function setBusy(value){if(value)transport.pause();busy=value;timeline.setBusy(value);midi.setBusy(value);drum.setBusy(value);mixer.setBusy(value);controls()}
 function showAudio(blob,input){
   if(lastUrl)URL.revokeObjectURL(lastUrl);
   lastUrl=blob?URL.createObjectURL(blob):undefined;
@@ -133,7 +135,7 @@ function showAudio(blob,input){
 }
 function clearAudio(){
   if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=undefined;
-  transport.clear();seeking=false;refreshLoop();history=null;timeline.setHistory(null);midi.setHistory(null);drum.setHistory(null);$('save').removeAttribute('href');$('save').hidden=true;
+  transport.clear();seeking=false;refreshLoop();history=null;timeline.setHistory(null);midi.setHistory(null);drum.setHistory(null);mixer.setHistory(null);$('save').removeAttribute('href');$('save').hidden=true;
 }
 function config(){return validateRenderConfig({style:$('style').value,seconds:Number($('duration').value),bpm:Number(bpm.value),prompt:$('prompt').value})}
 async function refreshProjects(selected=''){
@@ -156,8 +158,9 @@ $('go').onclick=async()=>{
     try{
       const base=session??createSession({title:$('projectTitle').value.trim()||'Nuevo proyecto',bpm:input.bpm});
       session=await attachNativeMix({...base,title:$('projectTitle').value.trim()||'Nuevo proyecto'},input,blob);
-      blobs={[session.assets[0].id]:blob};startTimeline(session);dirty=true;projectStatus.textContent='Mezcla lista para guardar localmente.';
-    }catch(error){session=null;blobs={};history=null;timeline.setHistory(null);midi.setHistory(null);drum.setHistory(null);dirty=false;projectStatus.textContent='Audio descargable; no fue posible preparar el proyecto: '+error.message}
+      blobs={[session.assets[0].id]:blob};startTimeline(session);dirty=true;
+      try{mixer.setMeters(await renderArrangement(session,blobs))}catch(error){console.warn('Medicion inicial no disponible:',error.message)};projectStatus.textContent='Mezcla lista para guardar localmente.';
+    }catch(error){session=null;blobs={};history=null;timeline.setHistory(null);midi.setHistory(null);drum.setHistory(null);mixer.setHistory(null);dirty=false;projectStatus.textContent='Audio descargable; no fue posible preparar el proyecto: '+error.message}
   }catch(error){status.textContent='Error al generar: '+error.message}finally{setBusy(false)}
 };
 $('saveProject').onclick=async()=>{
@@ -176,7 +179,7 @@ $('openProject').onclick=async()=>{
     const arrangement=await renderArrangement(opened.session,opened.blobs);
     session=opened.session;blobs=opened.blobs;$('audioRights').checked=false;dirty=false;$('projectTitle').value=session.title;
     if(generator){const input=generator.config;$('prompt').value=input.prompt;$('style').value=input.style;$('duration').value=String(input.seconds)}else{$('prompt').value=''}bpm.value=String(session.tempoMap[0].bpm);bpm.oninput();
-    startTimeline(session);showAudio(arrangement.blob,{seconds:arrangement.duration,bpm:session.tempoMap[0].bpm});status.textContent='Línea de tiempo recuperada desde este navegador.';
+    startTimeline(session);showAudio(arrangement.blob,{seconds:arrangement.duration,bpm:session.tempoMap[0].bpm});mixer.setMeters(arrangement);status.textContent='Línea de tiempo recuperada desde este navegador.';
     projectStatus.textContent='Proyecto abierto · revisión '+session.revision;
   }catch(error){projectStatus.textContent='No se abrió: '+error.message}finally{setBusy(false)}
 };
