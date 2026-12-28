@@ -119,3 +119,43 @@
 #midiPanel .piano-inspector h3{margin:0 0 8px;font-size:14px}
 #midiPanel .midi-note-fields{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 @media(max-width:760px){#midiPanel{padding:8px}#midiPanel .piano-tools{grid-template-columns:repeat(2,minmax(0,1fr))}#midiPanel .piano-bar-buttons button{flex:1;padding:5px;font-size:12px}#pianoScroll{max-height:380px}#pianoGrid{--piano-key-width:54px}#midiPanel .midi-note-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* UX-01E — compact rhythm workstation. */
+#drumPanel{min-width:0;padding:12px}
+#drumPanel label{font-size:13px;margin-bottom:4px}
+#drumPanel select{min-height:44px;padding:8px;font-size:14px;min-width:0;margin-bottom:8px}
+#drumPanel button:not(.drum-cell){min-height:44px;font-size:13px;background:#38284c;border:1px solid #75569a}
+#drumPanel #drumNew{background:#6846a3}
+#drumPanel .drum-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;margin:10px 0}
+#drumPanel .drum-tools input{height:40px;padding:0;margin:0;accent-color:#eca259}
+#drumPanel .drum-tools output{font-size:12px;font-weight:500;color:#f7d5a8}
+#drumBarOverview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0}
+#drumBarOverview .drum-bar-card{min-width:0;padding:7px 4px;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;border-radius:6px}
+#drumBarOverview .drum-bar-card span:first-child{font-size:12px}
+#drumBarOverview .drum-bar-card span:last-child{font-size:10px;font-weight:400;color:#e5cbe9}
+#drumBarOverview .drum-bar-card[aria-pressed=true]{border-color:#f4bb79;background:#60402c}
+#drumPanel .drum-readout{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;color:#dfccea;font-size:12px;margin:6px 0}
+#drumPlayingStep{color:#f7d087;font-variant-numeric:tabular-nums}
+#drumScroll{position:relative;max-height:460px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid #66517f;border-radius:6px;background:#1a1425}
+#drumGrid{--drum-cell-width:36px;--drum-label-width:128px;width:max-content;min-width:100%}
+#drumGrid .drum-row{display:grid;grid-template-columns:var(--drum-label-width) repeat(16,var(--drum-cell-width));gap:3px;padding:2px 3px;width:max-content;align-items:stretch}
+#drumGrid .drum-ruler{position:sticky;top:0;z-index:5;background:#30243d;height:35px}
+#drumGrid .drum-ruler>span{display:flex;align-items:center;justify-content:center;font-size:11px;min-width:0}
+#drumGrid .drum-ruler .drum-corner{position:sticky;left:0;z-index:6;background:#30243d;color:#fff;text-align:left;justify-content:flex-start;padding:4px 7px;font-weight:700}
+#drumGrid .drum-beat-label{background:#513b60;color:#f3e5fc;font-weight:700;border-radius:3px}
+#drumGrid .drum-step-label{color:#d1bcdc}
+#drumGrid .drum-ruler .playing{background:#8b5c32;color:#fff;outline:1px solid #f6cf91}
+#drumGrid .drum-lane-name{position:sticky;left:0;z-index:3;background:#31243e;border-radius:3px;border-left:3px solid #9a6fbe;min-width:0;padding:4px 6px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+#drumGrid .drum-lane-name[data-pitch="36"],#drumGrid .drum-lane-name[data-pitch="38"],#drumGrid .drum-lane-name[data-pitch="39"]{border-left-color:#e78f55}
+#drumGrid .drum-lane-name[data-pitch="42"],#drumGrid .drum-lane-name[data-pitch="46"],#drumGrid .drum-lane-name[data-pitch="49"]{border-left-color:#65b8ae}
+#drumGrid .drum-lane-name .drum-lane-title,#drumGrid .drum-lane-name .drum-lane-count{position:static;z-index:auto;background:none;padding:0;display:block;text-align:left;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%;line-height:1.1}
+#drumGrid .drum-lane-title{font-size:12px;font-weight:650;color:#fff}
+#drumGrid .drum-lane-count{font-size:10px;color:#d5c2e3}
+#drumGrid .drum-cell{position:relative;height:42px;min-width:0;border:1px solid #51415f;background:#34283f;color:#fff;border-radius:5px;padding:0;font-size:11px;font-variant-numeric:tabular-nums;overflow:hidden}
+#drumGrid .drum-cell.beat{border-left:2px solid #af91c3}
+#drumGrid .drum-cell.active{background:#855023;border-color:#ce9462}
+#drumGrid .drum-cell.active::after{content:"";position:absolute;left:0;bottom:0;width:var(--hit-level);height:4px;background:#ffd088;pointer-events:none}
+#drumGrid .drum-cell.playing{outline:2px solid #f7d087;outline-offset:-2px}
+#drumGrid .drum-cell:focus-visible,#drumPanel button:focus-visible{outline:2px solid white;outline-offset:-2px}
+#drumPanel #drumClear{background:#49303b}
+@media(max-width:680px){#drumPanel{padding:8px}#drumScroll{max-height:355px}#drumGrid{--drum-label-width:104px}#drumBarOverview{grid-template-columns:repeat(2,minmax(0,1fr))}}
