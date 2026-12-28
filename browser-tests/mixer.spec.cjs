@@ -353,3 +353,49 @@ test('professional mixing console filters channels without altering mix',async({
  await expect(page.locator('#mixerChannels .mixer-drum .mixer-channel-state')).toHaveText('Fuera de solo');
  await expect(page.locator('#mixerFilterCount')).toHaveText('2 / 2');
 });
+
+test('responsive studio avoids page overflow and supports spatial keyboard navigation',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ await page.goto('http://127.0.0.1:8080');
+ await page.locator('#dawTab').click();
+ const nav=page.locator('#studioNav');
+ const fitPage=()=>expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+ await fitPage();
+ await nav.locator('[data-view=timeline]').focus();
+ await page.keyboard.press('ArrowRight');
+ await expect(nav.locator('[data-view=midi]')).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(nav.locator('[data-view=midi]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('#addMidiTrack').click();await page.locator('#midiApply').click();
+ await expect(page.locator('#result #projectPanel')).toBeHidden();
+ const piano=page.locator('#pianoGrid');
+ await piano.locator('button[data-pitch="60"][data-step="1"]').focus();
+ await page.keyboard.press('ArrowRight');
+ await expect(piano.locator('button[data-pitch="60"][data-step="2"]')).toBeFocused();
+ await page.keyboard.press('ArrowUp');
+ await expect(piano.locator('button[data-pitch="61"][data-step="2"]')).toBeFocused();
+ await fitPage();
+ await nav.locator('[data-view=drums]').click();await page.locator('#drumNew').click();
+ const drums=page.locator('#drumGrid');
+ await drums.locator('button[data-pitch="36"][data-step="0"]').focus();
+ await page.keyboard.press('ArrowRight');await expect(drums.locator('button[data-pitch="36"][data-step="1"]')).toBeFocused();
+ await page.keyboard.press('ArrowDown');await expect(drums.locator('button[data-pitch="38"][data-step="1"]')).toBeFocused();
+ await fitPage();
+ for(const view of ['timeline','mixer','audio','project','all']){
+  await nav.locator('[data-view='+view+']').click();
+  await fitPage();
+ }
+ await expect(page.locator('#result #projectPanel')).toBeVisible();
+ await page.setViewportSize({width:844,height:390});
+ await expect(page.locator('#studioDock')).toHaveCSS('position','relative');
+ for(const view of ['timeline','midi','drums','mixer','project']){
+  await nav.locator('[data-view='+view+']').click();await fitPage();
+ }
+ await page.locator('#homeTab').click();
+ await expect(page.locator('main > #projectPanel')).toBeVisible();
+ await fitPage();
+ await page.locator('#dawTab').click();
+ await nav.locator('[data-view=mixer]').click();
+ await expect(page.locator('#mixerChannels .mixer-midi')).toHaveCount(1);
+ await expect(page.locator('#mixerChannels .mixer-drum')).toHaveCount(1);
+});
