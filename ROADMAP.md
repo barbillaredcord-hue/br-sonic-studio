@@ -72,3 +72,9 @@ Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOU
 - A–E.4: controles, medidores offline, master y UI; [CI #4](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52260133300): 187 pruebas unitarias y 2 de navegador (Chromium y WebKit emulado) aprobadas.
 - F: persistencia IndexedDB, recuperación WAV idéntica SHA-256, exportación de pistas alineadas Mixed/Dry y ZIP con CRC32/manifiesto, descarga e invalidación de ZIP obsoleto verificadas en [CI #13](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52262678866): 191 unitarias + 6 navegador. Límite PCM 64 MiB; master excluido de pistas; no separación de fuentes DAW-10. Validación física pendiente.
 - G: rendimiento, precisión, validación física y cierre pendientes. Sin cambios a main, producción ni BR Audio Engine.
+
+### DAW-07G — evidencia integrada (2026-12-28)
+
+- G.1–G.5: CI #18 exitoso: 195 pruebas Node, 6 Chromium/WebKit, 4 benchmarks deterministas sin clipping. https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52263865165
+- Light 4 pistas/15 s: 103.13 ms, 98.61 MiB pico RSS acumulado; Standard 8/30 s: 264.02 ms, 144.20 MiB; Advanced 16/60 s: 719.04 ms, 203.21 MiB; Stress 32/60 s: 1117.61 ms, 280.21 MiB.
+- Stress: 15 MIDI + 17 audio, 352 segundos acumulados de clips. Render offline Linux, no latencia de reproducción en tiempo real ni benchmark físico Mac/iPhone. G.6 cierre documental y validación física pendientes.
