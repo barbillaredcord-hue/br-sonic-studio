@@ -89,7 +89,7 @@ Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOU
 | UX-01E | Step Sequencer | Cierre técnico: [CI #47](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52396736008), pruebas Node, navegador y benchmarks aprobados tras corregir alineación de etiquetas; aceptación física pendiente |
 | UX-01F | Mixing Console | Cierre técnico: [CI #52](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52397173189), 195 Node + 18 navegador + 4 benchmarks; aceptación física pendiente |
 | UX-01G | Responsive y accesibilidad | Cierre técnico: [CI #57](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52397966299), 195 Node + 20 navegador + 4 benchmarks; aceptación física pendiente |
-| UX-01H | Validación integrada | Implementación: escenario E2E audio/MIDI/drums, transporte, edición, mezcla, exportación y recuperación local; CI y aceptación física pendientes |
+| UX-01H | Validación integrada | E2E añadido; [CI #59](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52398643385): 195 Node + 4 benchmarks + 20 navegador aprobados, 2 E2E fallidos por visibilidad del módulo Audio. Selector CSS corregido; [CI #61](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52401614256) y aceptación física pendientes |
 
 UX-01B reutiliza los controles y IDs del transporte existente, sin cambiar su motor; conserva el panel de proyectos y sus elementos DOM entre AI Studio y DAW. La barra permanece accesible en los módulos, con comportamiento no fijo en ventanas de altura reducida (hasta 420 px). No modifica main, producción ni BR Audio Engine.
 
