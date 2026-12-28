@@ -1,3 +1,4 @@
+import {createTrackZip} from './daw/track-export.mjs';
 import {renderNative,validateRenderConfig} from './project/native-engine.mjs';
 import {createSession,attachNativeMix,PPQ} from './project/session.mjs';
 import {openProjectStore} from './project/store.mjs';
@@ -11,6 +12,7 @@ import {createTimelineUI} from './daw/timeline-ui.mjs';
 import {prepareAcquiredAudio,LocalRecorder,retainAudio} from './daw/audio-acquisition.mjs';
 
 const $=id=>document.getElementById(id);
+let trackZipUrl;
 let lastUrl,session=null,blobs={},store=null,busy=false,dirty=false;
 const bpm=$('bpm'), status=$('status'), projectStatus=$('projectStatus');
 bpm.oninput=()=>{$('bpmLabel').textContent=bpm.value};
@@ -123,6 +125,8 @@ function controls(){
   for(const id of ['go','prompt','style','duration','bpm','projectTitle','newProject','savedProjects'])$(id).disabled=busy;
   $('saveProject').disabled=busy||!store||!session;
   $('openProject').disabled=busy||!store||!$('savedProjects').value;
+  $('exportTracks').disabled=busy||!session?.tracks.some(t=>t.clips.length);
+  $('trackExportMode').disabled=busy;
   renderTransport();acquisitionControls();
 }
 function setBusy(value){if(value)transport.pause();busy=value;timeline.setBusy(value);midi.setBusy(value);drum.setBusy(value);mixer.setBusy(value);controls()}
@@ -186,6 +190,20 @@ $('openProject').onclick=async()=>{
 $('newProject').onclick=()=>{
   if(!discard())return;$('audioRights').checked=false;dirty=false;session=null;blobs={};$('projectTitle').value='Nuevo proyecto';$('savedProjects').value='';clearAudio();
   if(mode==='daw')ensureSession();status.textContent='Genera una nueva mezcla local.';projectStatus.textContent='Nuevo proyecto sin guardar.';controls();
+};
+$('exportTracks').onclick=async()=>{
+ if(busy||!session)return;
+ const link=$('trackZipDownload'),message=$('trackExportStatus');
+ if(trackZipUrl)URL.revokeObjectURL(trackZipUrl);
+ trackZipUrl=undefined;link.hidden=true;link.removeAttribute('href');
+ setBusy(true);message.textContent='Preparando pistas WAV…';
+ try{
+  const result=await createTrackZip(session,blobs,{mode:$('trackExportMode').value});
+  trackZipUrl=URL.createObjectURL(result.blob);
+  link.href=trackZipUrl;link.download='br-sonic-tracks.zip';link.hidden=false;
+  message.textContent=result.manifest.tracks.length+' pistas listas para descargar. '+(result.manifest.tracks.some(t=>t.clippedSamples)?'Aviso: hay pistas saturadas.':'');
+ }catch(error){message.textContent=error.message}
+ finally{setBusy(false)}
 };
 controls();
 (async()=>{
