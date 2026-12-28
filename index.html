@@ -13,7 +13,7 @@
     </button>
   </div>
 
-  <p id="mixerSummary" class="note"></p>
+  <div class="mixer-toolbar"><p id="mixerSummary" class="note"></p><div class="mixer-filter-group"><label for="mixerFilter">Canales</label><select id="mixerFilter"><option value="all">Todos</option><option value="audio">Audio</option><option value="midi">MIDI</option><option value="drum">Drums</option></select><output id="mixerFilterCount"></output></div></div>
 
   <div class="mixer-layout">
     <div
@@ -22,18 +22,18 @@
       aria-label="Canales del mezclador desplazables"
     ></div>
 
-    <div id="mixerMaster"></div>
+    <div id="mixerMaster" aria-label="Canal master"></div>
   </div>
 
   <p id="mixerStatus" class="note" role="status">
     Medición de la mezcla renderizada.
   </p>
-  <label for="trackExportMode">Exportar pistas WAV</label>
+  <div class="mixer-export"><label for="trackExportMode">Exportar pistas WAV</label>
   <select id="trackExportMode"><option value="mixed">Mixed — ajustes del canal</option><option value="dry">Dry — sin ajustes del canal</option></select>
   <button id="exportTracks" type="button" disabled>Exportar pistas ZIP</button>
   <p class="note">Pistas alineadas, sin ganancia master. Máximo 64 MiB PCM.</p>
   <p id="trackExportStatus" role="status" class="note"></p>
-  <a id="trackZipDownload" hidden>Descargar ZIP preparado</a>
+  <a id="trackZipDownload" hidden>Descargar ZIP preparado</a></div>
 </section>
 
 <p><a id="save" download="br-sonic-free.wav" hidden>Descargar WAV ↓</a></p></section><section id="projectPanel" aria-labelledby="projectHeading"><h2 id="projectHeading">Proyectos locales</h2><label for="projectTitle">Nombre del proyecto</label><input id="projectTitle" maxlength="120" value="Nuevo proyecto"><div class="row"><button id="saveProject" disabled>Guardar proyecto</button><button id="newProject" type="button">Nuevo proyecto</button></div><label for="savedProjects">Proyectos guardados</label><select id="savedProjects"><option value="">Selecciona un proyecto</option></select><button id="openProject" disabled>Abrir proyecto</button><p id="projectStatus" class="note" role="status">Preparando almacenamiento local…</p></section><p class="note">BR Native usa síntesis procedural, no un modelo neuronal. Los proyectos quedan en este navegador y pueden perderse si se borran sus datos. Exporta tu WAV como respaldo. IA externa desactivada por defecto.</p></main><script type="module" src="/sonic-engine.js"></script><script type="module" src="/daw/studio-workspace.mjs"></script></body></html>
