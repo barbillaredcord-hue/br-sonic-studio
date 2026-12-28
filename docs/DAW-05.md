@@ -14,3 +14,9 @@ Fecha: 2026-12-27. Rama de desarrollo aislada desde DAW-04.
 
 ## Dependencia siguiente
 DAW-06 Instrument Studio puede iniciar su UI y adaptador, pero no debe extraer ni duplicar el motor. Solicitar en el chat BR Audio Engine un contrato versionado de instrumentos y percusión, catálogo y render local original, con pruebas y licencia verificada. No modificar BR Sonic Studio desde ese proyecto; la integración consumidor se autoriza aquí.
+
+## Smoke test real en Preview
+- Commit `2cbb5ae6a91c5a4fc677f59cd3f42e3e0abbcc96`, deployment `dpl_7Z6btnbGamfmHGfZwz7fHuzHR7sF` READY (preview).
+- Chrome: entrada DAW, 128 celdas, dos golpes, cambio de intensidad a 65; resize a dos compases, entrada de un golpe en el segundo compás y duplicado, undo/redo, guardado r1, recarga/reapertura de dos clips (tres golpes cada uno), reproducción observada. Corrección posterior del plural «compases» sin cambios funcionales.
+- Descarga MIDI: 112 bytes, MThd, formato 1, dos pistas (tempo + percusión), PPQ 960, note-on 0x99/note-off 0x89. WAV analizado con Python wave: PCM16 estéreo, 32000 Hz, 341333 frames, 10,66665625 segundos.
+- Main verificado intacto (`31ce9cfab307ac4b49c40d24469d7cf376b70a27`); producción sigue en `dpl_nsjahdbypzDFFQf9jtRhqxwPS1L7`. BR Audio Engine no modificado.

@@ -16,7 +16,7 @@ export function createDrumUI({onEdit,getPosition}){
     if(!c){$('drumSummary').textContent='';return}
     selectedBar=Math.min(selectedBar,bars-1);
     $('drumBars').value=String(bars);$('drumBar').replaceChildren(...Array.from({length:bars},(_,i)=>new Option('Compás '+(i+1),i)));$('drumBar').value=String(selectedBar);
-    $('drumSummary').textContent=c.notes.length+' golpes · '+bars+' compás'+(bars===1?'':'es');
+    $('drumSummary').textContent=c.notes.length+' golpes · '+bars+(bars===1?' compás':' compases');
     const grid=$('drumGrid');grid.replaceChildren();lastPlaying=-1;
     const header=document.createElement('div');header.className='drum-row';
     const label=document.createElement('span');label.textContent='Percusión';header.append(label);
