@@ -130,7 +130,13 @@ function controls(){
   renderTransport();acquisitionControls();
 }
 function setBusy(value){if(value)transport.pause();busy=value;timeline.setBusy(value);midi.setBusy(value);drum.setBusy(value);mixer.setBusy(value);controls()}
+function invalidateTrackZip(){
+  if(trackZipUrl)URL.revokeObjectURL(trackZipUrl);
+  trackZipUrl=undefined;$('trackZipDownload').hidden=true;$('trackZipDownload').removeAttribute('href');$('trackExportStatus').textContent='';
+}
+$('trackExportMode').onchange=invalidateTrackZip;
 function showAudio(blob,input){
+  invalidateTrackZip();
   if(lastUrl)URL.revokeObjectURL(lastUrl);
   lastUrl=blob?URL.createObjectURL(blob):undefined;
   if(blob)$('save').href=lastUrl;else $('save').removeAttribute('href');
@@ -138,6 +144,7 @@ function showAudio(blob,input){
   seeking=false;if(blob)transport.load(blob,{duration:input.seconds,bpm:input.bpm});else transport.clear();refreshLoop();$('transportError').textContent='';
 }
 function clearAudio(){
+  invalidateTrackZip();
   if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=undefined;
   transport.clear();seeking=false;refreshLoop();history=null;timeline.setHistory(null);midi.setHistory(null);drum.setHistory(null);mixer.setHistory(null);$('save').removeAttribute('href');$('save').hidden=true;
 }
