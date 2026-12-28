@@ -8,6 +8,7 @@ export function createMixerUI({onEdit}) {
   let history = null;
   let busy = false;
   let meters = null;
+  let filter = 'all';
 
   const typeLabels = {
     audio: 'Audio',
@@ -44,7 +45,7 @@ export function createMixerUI({onEdit}) {
     label, value, min, max, step,
     format, onChange, vertical = false
   }) {
-    const wrap = el('label', 'mixer-control');
+    const wrap = el('label', `mixer-control${vertical ? ' mixer-gain-control' : ' mixer-pan-control'}`);
     const title = el('span', 'mixer-label', label);
     const output = el('output', 'mixer-value', format(value));
 
@@ -133,10 +134,10 @@ export function createMixerUI({onEdit}) {
     const wrap = el('div', 'mixer-meter-block');
     const bars = el('div', 'mixer-stereo-meter');
 
-    bars.append(
-      meterBar(data?.left, 'L'),
-      meterBar(data?.right, 'R')
-    );
+    const scale = el('div', 'mixer-db-scale');
+    scale.setAttribute('aria-hidden', 'true');
+    for (const db of [0,-12,-24,-36,-48,-60]) scale.append(el('span', '', String(db)));
+    bars.append(scale, meterBar(data?.left, 'L'), meterBar(data?.right, 'R'));
 
     const peak = el(
       'span',
@@ -150,7 +151,9 @@ export function createMixerUI({onEdit}) {
       data?.clipping ? 'CLIP' : '—'
     );
 
-    wrap.append(bars, peak, clip);
+    const rms = el('span', 'mixer-rms', data ? 'RMS ' + dbLabel(data.rmsDb) : 'RMS —');
+    const headroom = el('span', 'mixer-headroom', data?.headroomDb != null ? 'Margen ' + dbLabel(data.headroomDb) : 'Margen —');
+    wrap.append(bars, peak, rms, headroom, clip);
     return wrap;
   }
 
@@ -222,7 +225,9 @@ export function createMixerUI({onEdit}) {
       stereoMeter(meters?.trackMeters?.[track.id])
     );
 
-    strip.append(name, kind, pan, toggles, body);
+    const state = el('span', 'mixer-channel-state', track.mute ? 'Mute' : !track.audible ? 'Fuera de solo' : track.solo ? 'Solo' : 'Audible');
+    strip.dataset.channelType = track.type;
+    strip.append(name, kind, state, pan, toggles, body);
 
     return strip;
   }
@@ -257,6 +262,7 @@ export function createMixerUI({onEdit}) {
     strip.append(
       el('h3', 'mixer-track-name', 'MASTER'),
       el('span', 'mixer-track-type', 'Stereo Out'),
+      el('span', 'mixer-channel-state', 'Salida'),
       body
     );
 
@@ -277,9 +283,13 @@ export function createMixerUI({onEdit}) {
     $('mixerSummary').textContent =
       `${state.channels.length} pistas · Master estéreo`;
 
-    $('mixerChannels').replaceChildren(
-      ...state.channels.map(trackStrip)
-    );
+    const visible = state.channels.filter(channel => filter === 'all' || channel.type === filter);
+    $('mixerFilterCount').textContent = visible.length + ' / ' + state.channels.length;
+    const channels = $('mixerChannels'), scrollLeft = channels.scrollLeft;
+    channels.replaceChildren(...visible.map(trackStrip));
+    if (!visible.length) channels.append(el('p', 'mixer-empty', state.channels.length ? 'No hay canales de este tipo.' : 'Añade pistas desde Pistas, MIDI o Drums.'));
+    channels.scrollLeft = scrollLeft;
+    $('mixerFilter').disabled = busy;
 
     $('mixerMaster').replaceChildren(
       masterStrip(state.master)
@@ -291,8 +301,14 @@ export function createMixerUI({onEdit}) {
       ? 'Actualizando mezcla…'
       : meters?.meters?.clipping
         ? `Saturación master: ${meters.meters.clippedSamples} muestras.`
-        : 'Medición de la mezcla renderizada.';
+        : 'Medición de la mezcla renderizada (no en tiempo real).';
   }
+
+  $('mixerFilter').onchange = () => {
+    filter = $('mixerFilter').value;
+    render();
+    $('mixerChannels').scrollLeft = 0;
+  };
 
   $('mixerReset').onclick = () => {
     if (!history || busy) return;
