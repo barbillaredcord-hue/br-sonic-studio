@@ -4,6 +4,7 @@ import {openProjectStore} from './project/store.mjs';
 import {WebAudioTransport} from './daw/web-audio-transport.mjs';
 import {TimelineHistory} from './daw/timeline.mjs';
 import {renderArrangement} from './daw/timeline-preview.mjs';
+import {createMidiUI} from './daw/midi-ui.mjs';
 import {createTimelineUI} from './daw/timeline-ui.mjs';
 import {prepareAcquiredAudio,LocalRecorder,retainAudio} from './daw/audio-acquisition.mjs';
 
@@ -13,6 +14,7 @@ const bpm=$('bpm'), status=$('status'), projectStatus=$('projectStatus');
 bpm.oninput=()=>{$('bpmLabel').textContent=bpm.value};
 let seeking=false,history=null,mode="home",recordParams=null;
 const timeline=createTimelineUI({onEdit:command=>editTimeline(()=>history.apply(command)),onUndo:()=>editTimeline(()=>history.undo()),onRedo:()=>editTimeline(()=>history.redo()),onSeek:seconds=>transportAction(()=>transport.seek(seconds)),getPosition:()=>transport.snapshot().position});
+const midi=createMidiUI({onEdit:command=>editTimeline(()=>history.apply(command)),getPosition:()=>transport.snapshot().position});
 function switchMode(next){
   mode=next;$('generatorPanel').hidden=mode==='daw';$('result').style.display=mode==='daw'?'block':'none';
   $('homeTab').setAttribute('aria-pressed',String(mode==='home'));$('dawTab').setAttribute('aria-pressed',String(mode==='daw'));
@@ -20,7 +22,7 @@ function switchMode(next){
 function ensureSession(){if(!session){session=createSession({title:$('projectTitle').value.trim()||'Nuevo proyecto',bpm:Number(bpm.value)});blobs={};startTimeline(session)}}
 $('homeTab').onclick=()=>{transport.pause();switchMode('home')};
 $('dawTab').onclick=()=>{ensureSession();switchMode('daw');controls()};
-function startTimeline(s){history=new TimelineHistory(s);timeline.setHistory(history);$('timelineStatus').textContent='Edita la mezcla sin modificar su archivo original.'}
+function startTimeline(s){$('midiStatus').textContent='Las notas se guardan en el proyecto; no requieren IA externa.';history=new TimelineHistory(s);timeline.setHistory(history);midi.setHistory(history);$('timelineStatus').textContent='Edita la mezcla sin modificar su archivo original.'}
 async function editTimeline(change){
   if(busy||!history)return;
   const old={current:history.current,past:[...history.past],future:[...history.future]};
@@ -30,9 +32,9 @@ async function editTimeline(change){
     session=next;blobs=retained;dirty=true;
     showAudio(result.blob,{seconds:result.duration,bpm:next.tempoMap[0].bpm});
     $('timelineStatus').textContent=result.clipped?'Mezcla actualizada. Aviso: '+result.clipped+' muestras saturadas en la exportación.':'Mezcla actualizada. Guarda el proyecto para conservar los cambios.';
-    projectStatus.textContent='Cambios de línea de tiempo sin guardar.';
-  }catch(error){Object.assign(history,old);$('timelineStatus').textContent=error.message}
-  finally{timeline.render();setBusy(false)}
+    projectStatus.textContent='Cambios de línea de tiempo sin guardar.';$('midiStatus').textContent='Proyecto actualizado. Guarda los cambios.';
+  }catch(error){Object.assign(history,old);$('timelineStatus').textContent=error.message;$('midiStatus').textContent=error.message}
+  finally{timeline.render();midi.render();setBusy(false)}
 }
 const transport=new WebAudioTransport({onChange:renderTransport,onError:message=>{$('transportError').textContent=message}});
 function timeLabel(seconds){const cs=Math.floor(Math.max(0,seconds)*100+1e-7);return String(Math.floor(cs/6000)).padStart(2,'0')+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+'.'+String(cs%100).padStart(2,'0')}
@@ -119,7 +121,7 @@ function controls(){
   $('openProject').disabled=busy||!store||!$('savedProjects').value;
   renderTransport();acquisitionControls();
 }
-function setBusy(value){if(value)transport.pause();busy=value;timeline.setBusy(value);controls()}
+function setBusy(value){if(value)transport.pause();busy=value;timeline.setBusy(value);midi.setBusy(value);controls()}
 function showAudio(blob,input){
   if(lastUrl)URL.revokeObjectURL(lastUrl);
   lastUrl=blob?URL.createObjectURL(blob):undefined;
@@ -129,7 +131,7 @@ function showAudio(blob,input){
 }
 function clearAudio(){
   if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=undefined;
-  transport.clear();seeking=false;refreshLoop();history=null;timeline.setHistory(null);$('save').removeAttribute('href');$('save').hidden=true;
+  transport.clear();seeking=false;refreshLoop();history=null;timeline.setHistory(null);midi.setHistory(null);$('save').removeAttribute('href');$('save').hidden=true;
 }
 function config(){return validateRenderConfig({style:$('style').value,seconds:Number($('duration').value),bpm:Number(bpm.value),prompt:$('prompt').value})}
 async function refreshProjects(selected=''){
@@ -143,7 +145,7 @@ $('savedProjects').onchange=controls;
 $('projectTitle').oninput=()=>{if(session)dirty=true};
 const discard=()=>!dirty||window.confirm('Hay cambios sin guardar. ¿Continuar?');
 $('go').onclick=async()=>{
-  if(session?.assets.length&&!window.confirm('La nueva generación sustituirá la línea de tiempo actual. ¿Continuar?'))return;
+  if(session?.tracks.length&&!window.confirm('La nueva generación sustituirá la línea de tiempo actual. ¿Continuar?'))return;
   setBusy(true);status.textContent='Mezclando batería, bajo, acordes y melodías…';
   try{
     const input=config();await new Promise(r=>setTimeout(r,40));const blob=await renderNative(input);
@@ -153,7 +155,7 @@ $('go').onclick=async()=>{
       const base=session??createSession({title:$('projectTitle').value.trim()||'Nuevo proyecto',bpm:input.bpm});
       session=await attachNativeMix({...base,title:$('projectTitle').value.trim()||'Nuevo proyecto'},input,blob);
       blobs={[session.assets[0].id]:blob};startTimeline(session);dirty=true;projectStatus.textContent='Mezcla lista para guardar localmente.';
-    }catch(error){session=null;blobs={};history=null;timeline.setHistory(null);dirty=false;projectStatus.textContent='Audio descargable; no fue posible preparar el proyecto: '+error.message}
+    }catch(error){session=null;blobs={};history=null;timeline.setHistory(null);midi.setHistory(null);dirty=false;projectStatus.textContent='Audio descargable; no fue posible preparar el proyecto: '+error.message}
   }catch(error){status.textContent='Error al generar: '+error.message}finally{setBusy(false)}
 };
 $('saveProject').onclick=async()=>{

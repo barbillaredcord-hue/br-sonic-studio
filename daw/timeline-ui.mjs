@@ -16,12 +16,12 @@ export function createTimelineUI({onEdit,onUndo,onRedo,onSeek,getPosition=()=>0}
     const s=history.current,tracks=s.tracks,clips=tracks.flatMap(t=>t.clips);
     if(!tracks.some(t=>t.id===trackId))trackId=tracks[0]?.id??null;
     if(!clips.some(c=>c.id===clipId))clipId=clips[0]?.id??null;
-    const t=tracks.find(t=>t.id===trackId),c=clip(),zoom=px(),beats=Math.max(4,Math.ceil(Math.max(0,...clips.map(c=>(c.startTick+c.durationTicks)/PPQ))/4)*4),width=Math.max(280,beats*zoom);
+    const t=tracks.find(t=>t.id===trackId),c=clip(),ct=tracks.find(t=>t.id===c?.trackId),zoom=px(),beats=Math.max(4,Math.ceil(Math.max(0,...clips.map(c=>(c.startTick+c.durationTicks)/PPQ))/4)*4),width=Math.max(280,beats*zoom);
     $('timelineSummary').textContent=tracks.length+' pistas · '+clips.length+' clips · '+decimal(timelineDuration(s))+' s';
     $('selectedTrack').replaceChildren(...tracks.map(t=>option(t.id,t.name)));$('selectedTrack').value=trackId??'';
     $('selectedClip').replaceChildren(option('','Selecciona un clip'),...clips.map((c,i)=>option(c.id,'Clip '+(i+1)+' · '+tracks.find(t=>t.id===c.trackId).name)));$('selectedClip').value=clipId??'';
-    $('clipTarget').replaceChildren(...tracks.filter(t=>t.type==='audio').map(t=>option(t.id,t.name)));$('clipTarget').value=c?.trackId??'';
-    $('trackName').value=t?.name??'';$('clipPosition').value=c?decimal(c.startTick/PPQ):'';$('clipLength').value=c?decimal(c.durationTicks/PPQ):'';$('clipOffset').value=c?decimal(c.sourceOffsetFrames/SAMPLE_RATE):'';
+    $('clipTarget').replaceChildren(...tracks.filter(t=>t.type===ct?.type).map(t=>option(t.id,t.name)));$('clipTarget').value=c?.trackId??'';
+    $('trackName').value=t?.name??'';$('clipPosition').value=c?decimal(c.startTick/PPQ):'';$('clipLength').value=c?decimal(c.durationTicks/PPQ):'';$('clipOffset').value=c&&ct?.type==='audio'?decimal(c.sourceOffsetFrames/SAMPLE_RATE):'';
     const g=$('timelineGrid');g.style.setProperty('--beat-px',zoom+'px');g.replaceChildren();
     const ruler=el('div','timeline-ruler');ruler.style.width=width+'px';
     for(let i=0;i<=beats;i+=4){const mark=el('span','timeline-mark',String(i/4+1));mark.style.left=i*zoom+'px';ruler.append(mark)}
@@ -30,7 +30,7 @@ export function createTimelineUI({onEdit,onUndo,onRedo,onSeek,getPosition=()=>0}
       const row=el('div','timeline-track'),name=el('button','timeline-track-name',track.name);name.type='button';name.title=track.name;name.disabled=busy;name.onclick=()=>{trackId=track.id;render()};row.append(name);
       const lane=el('div','timeline-lane');lane.style.width=width+'px';
       for(const c of track.clips){
-        const btn=el('button','timeline-clip'+(c.id===clipId?' selected':''),'Clip '+(clips.indexOf(c)+1));btn.type='button';btn.setAttribute('aria-label','Clip '+(clips.indexOf(c)+1)+' de '+track.name);btn.setAttribute('aria-pressed',String(c.id===clipId));btn.style.left=c.startTick/PPQ*zoom+'px';btn.style.width=Math.max(4,c.durationTicks/PPQ*zoom)+'px';btn.disabled=busy;btn.onclick=()=>chooseClip(c.id);
+        const btn=el('button','timeline-clip'+(c.id===clipId?' selected':''),(track.type==='midi'?'MIDI ':'Clip ')+(clips.indexOf(c)+1));btn.type='button';btn.setAttribute('aria-label','Clip '+(clips.indexOf(c)+1)+' de '+track.name);btn.setAttribute('aria-pressed',String(c.id===clipId));if(track.type==='midi')btn.classList.add('midi-clip');btn.style.left=c.startTick/PPQ*zoom+'px';btn.style.width=Math.max(4,c.durationTicks/PPQ*zoom)+'px';btn.disabled=busy;btn.onclick=()=>chooseClip(c.id);
         let drag=null;
         btn.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button===0&&!busy){drag={x:e.clientX,start:c.startTick};btn.setPointerCapture(e.pointerId)}};
         btn.onpointerup=e=>{if(!drag)return;const dx=e.clientX-drag.x;drag=null;if(Math.abs(dx)>5){e.preventDefault();onEdit({type:'moveClip',clipId:c.id,trackId:track.id,startTick:c.startTick+dx/zoom*PPQ,grid:grid()})}};
@@ -43,6 +43,7 @@ export function createTimelineUI({onEdit,onUndo,onRedo,onSeek,getPosition=()=>0}
     for(const id of ['trackName','renameTrack','removeTrack','trackUp','trackDown'])$(id).disabled=busy||!t;
     if(t){$('trackUp').disabled=busy||tracks.indexOf(t)===0;$('trackDown').disabled=busy||tracks.indexOf(t)===tracks.length-1}
     for(const id of ['clipPosition','clipLength','clipOffset','clipTarget','applyClip','copyClip','splitClip','removeClip'])$(id).disabled=busy||!c;
+    $('clipOffset').disabled=busy||!c||ct?.type!=='audio';$('splitClip').disabled=busy||!c||ct?.type!=='audio';
   }
   $('timelineZoom').oninput=render;$('selectedTrack').onchange=()=>{trackId=$('selectedTrack').value;render()};$('selectedClip').onchange=()=>chooseClip($('selectedClip').value);
   const act=c=>onEdit(c);

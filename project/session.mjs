@@ -1,5 +1,5 @@
 import {validateRenderConfig,NATIVE_ENGINE_VERSION} from './native-engine.mjs';
-export const SCHEMA_VERSION=2, PPQ=960, SAMPLE_RATE=32000;
+export const SCHEMA_VERSION=3, PPQ=960, SAMPLE_RATE=32000;
 const check=(condition,message)=>{if(!condition)throw new Error(message)};
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const int=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
@@ -11,7 +11,7 @@ const keys=(x,allowed)=>obj(x)&&Object.keys(x).every(k=>allowed.includes(k));
 const uuid=()=>globalThis.crypto.randomUUID();
 export function validateSession(s){
   check(keys(s,['schemaVersion','id','revision','title','ppq','sampleRate','tempoMap','timeSignature','tracks','assets','masterBus','metadata']),'Sesión inválida');
-  check([1,SCHEMA_VERSION].includes(s.schemaVersion),'Versión de sesión no compatible');
+  check([1,2,SCHEMA_VERSION].includes(s.schemaVersion),'Versión de sesión no compatible');
   check(id(s.id)&&int(s.revision,0,Number.MAX_SAFE_INTEGER)&&text(s.title,120),'Identidad/revisión inválida');
   check(s.ppq===PPQ&&s.sampleRate===SAMPLE_RATE,'Unidades inválidas');
   check(Array.isArray(s.tempoMap)&&s.tempoMap.length===1&&keys(s.tempoMap[0],['tick','bpm'])&&s.tempoMap[0].tick===0&&int(s.tempoMap[0].bpm,60,160),'Tempo inválido (solo tempo constante v1)');
@@ -31,17 +31,25 @@ export function validateSession(s){
     check(a.mediaType==='audio/wav'&&a.sampleRate===SAMPLE_RATE&&a.channels===2&&int(a.frames,1,60*SAMPLE_RATE)&&a.byteLength===44+a.frames*4,'Formato inválido');
     check(typeof a.checksum==='string'&&/^[a-f0-9]{64}$/.test(a.checksum),'Checksum inválido');
     const native=keys(a.provenance,['type','engine','engineVersion'])&&a.provenance.type==='original'&&a.provenance.engine==='br-native'&&a.provenance.engineVersion===NATIVE_ENGINE_VERSION;
-    const acquired=s.schemaVersion===2&&keys(a.provenance,['type','name','sourceMime','authorized','acquiredAt'])&&['imported','recorded'].includes(a.provenance.type)&&text(a.provenance.name,120)&&typeof a.provenance.sourceMime==='string'&&a.provenance.sourceMime.length<=120&&a.provenance.authorized===true&&date(a.provenance.acquiredAt);
+    const acquired=s.schemaVersion>=2&&keys(a.provenance,['type','name','sourceMime','authorized','acquiredAt'])&&['imported','recorded'].includes(a.provenance.type)&&text(a.provenance.name,120)&&typeof a.provenance.sourceMime==='string'&&a.provenance.sourceMime.length<=120&&a.provenance.authorized===true&&date(a.provenance.acquiredAt);
     check(native||acquired,'Procedencia no compatible');
     assets.set(a.id,a);
   }
-  const trackIds=new Set(),clipIds=new Set(),used=new Set();
+  const trackIds=new Set(),clipIds=new Set(),used=new Set();let totalNotes=0,noteTicks=0,midiTracks=0;
   for(const t of s.tracks){
     check(keys(t,['id','type','name','clips','gainDb','pan','mute','solo','busId','fx']),'Pista inválida');
     check(id(t.id)&&!trackIds.has(t.id)&&['audio','midi','instrument'].includes(t.type)&&text(t.name,120),'Identidad de pista inválida');trackIds.add(t.id);
     check(number(t.gainDb,-60,6)&&number(t.pan,-1,1)&&typeof t.mute==='boolean'&&typeof t.solo==='boolean'&&t.busId==='master'&&Array.isArray(t.fx)&&t.fx.length===0,'Mezcla inválida');
     check(Array.isArray(t.clips)&&t.clips.length<=256,'Límite de clips');
+    if(t.type==='midi')check(++midiTracks<=15,'Máximo 15 pistas MIDI');
     for(const c of t.clips){
+      if(t.type==='midi'&&s.schemaVersion>=3){
+        check(keys(c,['id','trackId','startTick','durationTicks','notes'])&&id(c.id)&&!clipIds.has(c.id)&&c.trackId===t.id,'Clip MIDI inválido');clipIds.add(c.id);
+        check(int(c.startTick,0,PPQ*960)&&int(c.durationTicks,1,PPQ*960)&&Array.isArray(c.notes)&&c.notes.length<=512,'Duración MIDI inválida');
+        const ids=new Set();for(const n of c.notes){
+          check(keys(n,['id','pitch','startTick','durationTicks','velocity'])&&id(n.id)&&!ids.has(n.id)&&int(n.pitch,0,127)&&int(n.velocity,1,127)&&int(n.startTick,0,c.durationTicks-1)&&int(n.durationTicks,1,c.durationTicks-n.startTick),'Nota MIDI inválida');ids.add(n.id);totalNotes++;noteTicks+=n.durationTicks;
+        }continue;
+      }
       check(keys(c,['id','trackId','assetId','startTick','durationTicks','sourceOffsetFrames','gainDb']),'Clip inválido');
       check(t.type==='audio'&&id(c.id)&&!clipIds.has(c.id)&&c.trackId===t.id&&assets.has(c.assetId),'Referencia de clip inválida');clipIds.add(c.id);used.add(c.assetId);
       const a=assets.get(c.assetId);
@@ -50,12 +58,13 @@ export function validateSession(s){
       check(c.sourceOffsetFrames+frames<=a.frames+SAMPLE_RATE*60/(PPQ*s.tempoMap[0].bpm),'Clip excede el audio');
     }
   }
+  check(totalNotes<=2048&&noteTicks*60/(PPQ*s.tempoMap[0].bpm)<=360,'Límite de notas o polifonía MIDI');
   check(used.size===assets.size,'Asset sin clip');return s;
 }
 export function createSession({title='Nuevo proyecto',bpm=90,now=new Date().toISOString(),id:sessionId=uuid()}={}){
   return validateSession({schemaVersion:SCHEMA_VERSION,id:sessionId,revision:0,title,ppq:PPQ,sampleRate:SAMPLE_RATE,tempoMap:[{tick:0,bpm}],timeSignature:{numerator:4,denominator:4},tracks:[],assets:[],masterBus:{id:'master',gainDb:0},metadata:{createdAt:now,updatedAt:now,generator:null}});
 }
-export function upgradeSession(session){validateSession(session);return session.schemaVersion===1?validateSession({...structuredClone(session),schemaVersion:SCHEMA_VERSION}):session}
+export function upgradeSession(session){validateSession(session);return session.schemaVersion<SCHEMA_VERSION?validateSession({...structuredClone(session),schemaVersion:SCHEMA_VERSION}):session}
 export function importSession(json){check(typeof json==='string'&&json.length<=2_000_000,'Documento inválido');return upgradeSession(JSON.parse(json))}
 export function serializeSession(session){return JSON.stringify(validateSession(session))}
 export async function inspectWav(blob){
