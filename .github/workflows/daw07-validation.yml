@@ -15,3 +15,25 @@ jobs:
       - run: node --check sonic-engine.js
       - run: node --check daw/mixer-ui.mjs
       - run: node --test tests/*
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: |
+          cat > playwright.config.cjs <<'EOF'
+          const {defineConfig,devices}=require('@playwright/test');
+          module.exports=defineConfig({
+            testDir:'./browser-tests',
+            webServer:{command:'python3 -m http.server 8080 --bind 127.0.0.1',url:'http://127.0.0.1:8080'},
+            projects:[
+              {name:'desktop',use:{...devices['Desktop Chrome']}},
+              {name:'iphone',use:{...devices['iPhone 13']}}
+            ]
+          });
+          EOF
+          npx playwright test
