@@ -1,0 +1,63 @@
+import {PPQ,SAMPLE_RATE} from '../project/session.mjs';
+import {timelineDuration,snapTick} from './timeline.mjs';
+const $=id=>document.getElementById(id);
+const decimal=n=>String(Number(n.toFixed(5)));
+export function createTimelineUI({onEdit,onUndo,onRedo,onSeek}){
+  let history=null,trackId=null,clipId=null,busy=false;
+  const clip=()=>history?.current.tracks.flatMap(t=>t.clips).find(c=>c.id===clipId);
+  const grid=()=>Number($('snapGrid').value);
+  const px=()=>Number($('timelineZoom').value);
+  function option(id,name){const e=document.createElement('option');e.value=id;e.textContent=name;return e}
+  function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e}
+  function setHistory(h){history=h;trackId=h?.current.tracks[0]?.id??null;clipId=h?.current.tracks.flatMap(t=>t.clips)[0]?.id??null;render()}
+  function chooseClip(id){clipId=id;const c=clip();if(c)trackId=c.trackId;render()}
+  function render(){
+    $('timelinePanel').hidden=!history;if(!history)return;
+    const s=history.current,tracks=s.tracks,clips=tracks.flatMap(t=>t.clips);
+    if(!tracks.some(t=>t.id===trackId))trackId=tracks[0]?.id??null;
+    if(!clips.some(c=>c.id===clipId))clipId=clips[0]?.id??null;
+    const t=tracks.find(t=>t.id===trackId),c=clip(),zoom=px(),beats=Math.max(4,Math.ceil(Math.max(0,...clips.map(c=>(c.startTick+c.durationTicks)/PPQ))/4)*4),width=Math.max(280,beats*zoom);
+    $('timelineSummary').textContent=tracks.length+' pistas · '+clips.length+' clips · '+decimal(timelineDuration(s))+' s';
+    $('selectedTrack').replaceChildren(...tracks.map(t=>option(t.id,t.name)));$('selectedTrack').value=trackId??'';
+    $('selectedClip').replaceChildren(option('','Selecciona un clip'),...clips.map((c,i)=>option(c.id,'Clip '+(i+1)+' · '+tracks.find(t=>t.id===c.trackId).name)));$('selectedClip').value=clipId??'';
+    $('clipTarget').replaceChildren(...tracks.filter(t=>t.type==='audio').map(t=>option(t.id,t.name)));$('clipTarget').value=c?.trackId??'';
+    $('trackName').value=t?.name??'';$('clipPosition').value=c?decimal(c.startTick/PPQ):'';$('clipLength').value=c?decimal(c.durationTicks/PPQ):'';$('clipOffset').value=c?decimal(c.sourceOffsetFrames/SAMPLE_RATE):'';
+    const g=$('timelineGrid');g.style.setProperty('--beat-px',zoom+'px');g.replaceChildren();
+    const ruler=el('div','timeline-ruler');ruler.style.width=width+'px';
+    for(let i=0;i<=beats;i+=4){const mark=el('span','timeline-mark',String(i/4+1));mark.style.left=i*zoom+'px';ruler.append(mark)}
+    ruler.onclick=e=>{if(!busy){const pos=Math.max(0,(e.clientX-ruler.getBoundingClientRect().left)/zoom);onSeek(pos*60/s.tempoMap[0].bpm)}};g.append(ruler);
+    tracks.forEach((track,i)=>{
+      const row=el('div','timeline-track'),name=el('button','timeline-track-name',track.name);name.type='button';name.title=track.name;name.disabled=busy;name.onclick=()=>{trackId=track.id;render()};row.append(name);
+      const lane=el('div','timeline-lane');lane.style.width=width+'px';
+      for(const c of track.clips){
+        const btn=el('button','timeline-clip'+(c.id===clipId?' selected':''),'Clip '+(clips.indexOf(c)+1));btn.type='button';btn.setAttribute('aria-label','Clip '+(clips.indexOf(c)+1)+' de '+track.name);btn.setAttribute('aria-pressed',String(c.id===clipId));btn.style.left=c.startTick/PPQ*zoom+'px';btn.style.width=Math.max(4,c.durationTicks/PPQ*zoom)+'px';btn.disabled=busy;btn.onclick=()=>chooseClip(c.id);
+        let drag=null;
+        btn.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button===0&&!busy){drag={x:e.clientX,start:c.startTick};btn.setPointerCapture(e.pointerId)}};
+        btn.onpointerup=e=>{if(!drag)return;const dx=e.clientX-drag.x;drag=null;if(Math.abs(dx)>5){e.preventDefault();onEdit({type:'moveClip',clipId:c.id,trackId:track.id,startTick:c.startTick+dx/zoom*PPQ,grid:grid()})}};
+        btn.onpointercancel=()=>{drag=null};lane.append(btn);
+      }
+      const cursor=el('div','timeline-playhead');lane.append(cursor);row.append(lane);g.append(row);
+    });
+    for(const id of ['addTrack','timelineZoom','snapGrid','selectedTrack','selectedClip'])$(id).disabled=busy;
+    $('undoEdit').disabled=busy||!history.past.length;$('redoEdit').disabled=busy||!history.future.length;
+    for(const id of ['trackName','renameTrack','removeTrack','trackUp','trackDown'])$(id).disabled=busy||!t;
+    if(t){$('trackUp').disabled=busy||tracks.indexOf(t)===0;$('trackDown').disabled=busy||tracks.indexOf(t)===tracks.length-1}
+    for(const id of ['clipPosition','clipLength','clipOffset','clipTarget','applyClip','copyClip','removeClip'])$(id).disabled=busy||!c;
+  }
+  $('timelineZoom').oninput=render;$('selectedTrack').onchange=()=>{trackId=$('selectedTrack').value;render()};$('selectedClip').onchange=()=>chooseClip($('selectedClip').value);
+  const act=c=>onEdit(c);
+  $('addTrack').onclick=()=>act({type:'addTrack'});
+  $('renameTrack').onclick=()=>act({type:'renameTrack',trackId,name:$('trackName').value.trim()});
+  $('trackUp').onclick=()=>act({type:'moveTrack',trackId,direction:-1});$('trackDown').onclick=()=>act({type:'moveTrack',trackId,direction:1});
+  $('removeTrack').onclick=()=>act({type:'removeTrack',trackId});
+  $('removeClip').onclick=()=>act({type:'removeClip',clipId});
+  $('copyClip').onclick=()=>{const c=clip();if(c)act({type:'copyClip',clipId,trackId:$('clipTarget').value,startTick:c.startTick+c.durationTicks,grid:0})};
+  $('applyClip').onclick=()=>{const c=clip();if(!c)return;
+    const numeric=id=>$(id).value.trim()===''?NaN:Number($(id).value);
+    const pos=numeric('clipPosition')*PPQ,len=numeric('clipLength')*PPQ,offset=Math.round(numeric('clipOffset')*SAMPLE_RATE);
+    const unchanged=Math.abs(pos-c.startTick)<.01;
+    act({type:'editClip',clipId,trackId:$('clipTarget').value,startTick:unchanged?c.startTick:pos,grid:unchanged?0:grid(),durationTicks:Math.round(len),sourceOffsetFrames:Math.round(offset)})
+  };
+  $('undoEdit').onclick=onUndo;$('redoEdit').onclick=onRedo;
+  return {setHistory,render,setBusy(v){busy=v;render()},playhead(seconds){if(!history)return;const x=seconds*history.current.tempoMap[0].bpm/60*px();for(const p of $('timelineGrid').querySelectorAll('.timeline-playhead'))p.style.left=x+'px'}};
+}
