@@ -39,7 +39,7 @@ Secuencia: refactor y composición propia → interpretación musical/MIDI y pis
 ## DAW Studio (dentro de Sonic)
 | Fase | Entregable | Dependencia |
 |---|---|---|
-| DAW-01 | Transporte/reloj Web Audio, play/pause/stop, posición musical, metrónomo, loop y seek | Implementado en rama aislada; 57/57 pruebas (20 nuevas); validación física pendiente |
+| DAW-01 | Transporte/reloj Web Audio, play/pause/stop, posición musical, metrónomo, loop y seek | Implementado en rama aislada; 57/57 pruebas (20 nuevas), smoke real preview PASS y WAV válido; validación física pendiente |
 | DAW-02 | Timeline/pistas/clips/undo-redo | DAW-01, DAW-14 básico |
 | DAW-03 | Grabación/importación autorizada, edición no destructiva | DAW-02 |
 | DAW-04 | MIDI/Piano Roll | DAW-01/02 |
