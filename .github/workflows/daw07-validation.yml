@@ -1,0 +1,17 @@
+name: DAW-07 validation
+on:
+  push:
+    branches: [feature/daw-07-mixing-console]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check sonic-engine.js
+      - run: node --check daw/mixer-ui.mjs
+      - run: node --test tests/*
