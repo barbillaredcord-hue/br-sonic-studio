@@ -28,6 +28,12 @@
   <p id="mixerStatus" class="note" role="status">
     Medición de la mezcla renderizada.
   </p>
+  <label for="trackExportMode">Exportar pistas WAV</label>
+  <select id="trackExportMode"><option value="mixed">Mixed — ajustes del canal</option><option value="dry">Dry — sin ajustes del canal</option></select>
+  <button id="exportTracks" type="button" disabled>Exportar pistas ZIP</button>
+  <p class="note">Pistas alineadas, sin ganancia master. Máximo 64 MiB PCM.</p>
+  <p id="trackExportStatus" role="status" class="note"></p>
+  <a id="trackZipDownload" hidden>Descargar ZIP preparado</a>
 </section>
 
 <p><a id="save" download="br-sonic-free.wav" hidden>Descargar WAV ↓</a></p></section><section aria-labelledby="projectHeading"><h2 id="projectHeading">Proyectos locales</h2><label for="projectTitle">Nombre del proyecto</label><input id="projectTitle" maxlength="120" value="Nuevo proyecto"><div class="row"><button id="saveProject" disabled>Guardar proyecto</button><button id="newProject" type="button">Nuevo proyecto</button></div><label for="savedProjects">Proyectos guardados</label><select id="savedProjects"><option value="">Selecciona un proyecto</option></select><button id="openProject" disabled>Abrir proyecto</button><p id="projectStatus" class="note" role="status">Preparando almacenamiento local…</p></section><p class="note">BR Native usa síntesis procedural, no un modelo neuronal. Los proyectos quedan en este navegador y pueden perderse si se borran sus datos. Exporta tu WAV como respaldo. IA externa desactivada por defecto.</p></main><script type="module" src="/sonic-engine.js"></script></body></html>
