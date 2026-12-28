@@ -11,3 +11,9 @@ Fecha: 2026-12-27. Rama aislada desde DAW-03.
 ## Pruebas
 112/112 pruebas automatizadas aprobadas; 18 nuevas. Cubre migración v1/v2, validaciones, notas, historial, clips, límites, persistencia, mezcla audio/MIDI, salida PCM y estructura MIDI binaria. Pruebas físicas Mac/iPhone y entrada MIDI externa pendientes.
 Próximo: DAW-05 Step Sequencer.
+
+## Smoke test real en Preview
+- Commit de implementación `435c16be7ab5877b38115d009516b1387ff5a260`, deployment `dpl_J9wGcRikJ2pCNXifHod3zMZdzftB` READY (preview).
+- Chrome: entrada directa al DAW, creación de pista/clip MIDI (192 celdas), dos notas de prueba C4/E4, cambio de duración a 0,5 pulsos y velocidad 77, undo/redo, guardado r1, recarga y recuperación de dos notas, reproducción observada.
+- Descarga MIDI binaria verificada: 71 bytes, MThd / formato 1, dos pistas (tempo + notas), PPQ 960. WAV descargado y analizado con Python wave: PCM16 estéreo, 32000 Hz, 85333 frames, 2,66665625 segundos.
+- Main sigue en `31ce9cfab307ac4b49c40d24469d7cf376b70a27`; producción sigue en `dpl_nsjahdbypzDFFQf9jtRhqxwPS1L7`. BR Audio Engine no modificado.
