@@ -78,3 +78,17 @@ Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOU
 - G.1–G.5: CI #18 exitoso: 195 pruebas Node, 6 Chromium/WebKit, 4 benchmarks deterministas sin clipping. https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52263865165
 - Light 4 pistas/15 s: 103.13 ms, 98.61 MiB pico RSS acumulado; Standard 8/30 s: 264.02 ms, 144.20 MiB; Advanced 16/60 s: 719.04 ms, 203.21 MiB; Stress 32/60 s: 1117.61 ms, 280.21 MiB.
 - Stress: 15 MIDI + 17 audio, 352 segundos acumulados de clips. Render offline Linux, no latencia de reproducción en tiempo real ni benchmark físico Mac/iPhone. G.6 cierre documental en docs/DAW-07.md; Preview y validación física pendientes.
+
+## Professional Studio Interface (UX-01)
+| Fase | Entregable | Estado |
+|---|---|---|
+| UX-01A | Navegación por módulos sin reiniciar sesión | CI #25 aprobado: [validación](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52265502603) |
+| UX-01B | Transporte compacto compartido, sticky en pantallas de altura suficiente, ajustes desplegables | Implementación en rama aislada; CI y aceptación física pendientes |
+| UX-01C | Timeline profesional | Planificado |
+| UX-01D | Piano Roll | Planificado |
+| UX-01E | Step Sequencer | Planificado |
+| UX-01F | Mixing Console | Planificado |
+| UX-01G | Responsive y accesibilidad | Planificado |
+| UX-01H | Validación integrada | Planificado |
+
+UX-01B reutiliza los controles y IDs del transporte existente, sin cambiar su motor; conserva el panel de proyectos y sus elementos DOM entre AI Studio y DAW. La barra permanece accesible en los módulos, con comportamiento no fijo en ventanas de altura reducida (hasta 420 px). No modifica main, producción ni BR Audio Engine.
