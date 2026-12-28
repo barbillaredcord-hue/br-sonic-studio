@@ -83,8 +83,8 @@ Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOU
 | Fase | Entregable | Estado |
 |---|---|---|
 | UX-01A | Navegación por módulos sin reiniciar sesión | CI #25 aprobado: [validación](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52265502603) |
-| UX-01B | Transporte compacto compartido, sticky en pantallas de altura suficiente, ajustes desplegables | Implementación en rama aislada; CI y aceptación física pendientes |
-| UX-01C | Timeline profesional | Planificado |
+| UX-01B | Transporte compacto compartido, sticky en pantallas de altura suficiente, ajustes desplegables | Cierre técnico: [CI #30](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52393579584), 195 Node + 10 navegador + 4 benchmarks sin clipping; Vercel exitoso. Aceptación física pendiente |
+| UX-01C | Timeline profesional | Implementación: regla y pistas fijas, colores por tipo, inspector, zoom ajustable y seguimiento opcional; CI y aceptación física pendientes |
 | UX-01D | Piano Roll | Planificado |
 | UX-01E | Step Sequencer | Planificado |
 | UX-01F | Mixing Console | Planificado |
@@ -92,3 +92,5 @@ Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOU
 | UX-01H | Validación integrada | Planificado |
 
 UX-01B reutiliza los controles y IDs del transporte existente, sin cambiar su motor; conserva el panel de proyectos y sus elementos DOM entre AI Studio y DAW. La barra permanece accesible en los módulos, con comportamiento no fijo en ventanas de altura reducida (hasta 420 px). No modifica main, producción ni BR Audio Engine.
+
+UX-01C mejora la presentación del arreglo y el acceso a controles existentes. El inspector conserva los comandos originales y no cambia contratos, persistencia ni renderizado. En pantallas pequeñas conserva edición numérica y desplazamiento táctil; el arrastre sigue limitado al ratón. No incluye formas de onda reales ni automatización.
