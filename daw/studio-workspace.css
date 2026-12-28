@@ -159,3 +159,57 @@
 #drumGrid .drum-cell:focus-visible,#drumPanel button:focus-visible{outline:2px solid white;outline-offset:-2px}
 #drumPanel #drumClear{background:#49303b}
 @media(max-width:680px){#drumPanel{padding:8px}#drumScroll{max-height:355px}#drumGrid{--drum-label-width:104px}#drumBarOverview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* UX-01G — safe-area layout, small screens and keyboard navigation. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+main{min-width:0;width:100%;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-top:max(24px,env(safe-area-inset-top));padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+main>section,#result,#result>section{min-width:0;max-width:100%}
+#studioDock{top:env(safe-area-inset-top,0px)}
+#result:not([data-workspace=all]) .daw-title{display:none}
+#result:not([data-workspace=all]):not([data-workspace=project]) #projectPanel{display:none}
+#studioNav{overscroll-behavior-x:contain}
+#studioNav button{scroll-margin-inline:4px}
+#result{--studio-focus-offset:var(--studio-dock-height,190px)}
+#result :is(button,input,select,textarea,summary,a):not(#studioDock *,#timelineGrid *,#pianoGrid *,#drumGrid *,#mixerChannels *,#mixerMaster *){scroll-margin-top:var(--studio-focus-offset);scroll-margin-bottom:12px}
+main :is(button,select,input,textarea,summary,a,[tabindex="0"]):focus-visible{outline:2px solid #fff;outline-offset:2px}
+#result :is(.timeline-tools,.arrangement-tools,.piano-tools,.drum-tools,.mixer-toolbar,.mixer-filter-group,.row)>*{min-width:0}
+#result :is(input,select,textarea):not([type=checkbox]):not([type=range]){max-width:100%}
+#studioDock #transportSeek{height:32px}
+#transportSettings summary{min-height:44px;padding-block:12px}
+#transportSettings .transport-options label{display:flex;align-items:center;min-height:44px;margin:0;gap:5px}
+#result .rights-check{min-height:44px;align-items:center}
+#result .rights-check input{width:20px;height:20px;flex:none}
+#projectPanel .row button{min-height:44px}
+#projectPanel input,#projectPanel select{max-width:100%;min-width:0}
+#result .timeline-tools button{white-space:normal;overflow-wrap:anywhere}
+#result .piano-scroll,#result .timeline-scroll,#mixerChannels{max-width:100%;scrollbar-width:thin}
+@media(max-width:760px){
+ main{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+ main input:not([type=range]):not([type=checkbox]),main select,main textarea{font-size:16px!important}
+ #studioDock #transportSeek{height:40px}
+ #studioDock .transport-readout span{font-size:11px}
+ #pianoGrid .piano-cell,#pianoGrid .piano-key,#drumGrid .drum-cell{height:44px}
+ #midiPanel .piano-tools select,#drumPanel select,#timelinePanel .timeline-selection select{min-height:44px}
+ #mixerPanel .mixer-filter-group{flex-wrap:wrap}
+}
+@media(max-width:390px){
+ main{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+ #result{padding:8px}
+ #result #projectPanel{padding:12px}
+ #result .acquisition{padding:10px}
+ #midiPanel .piano-bar-buttons,#midiPanel .piano-draw-velocity{grid-column:1/-1}
+ #midiPanel .piano-bar-buttons button{min-width:0;white-space:normal}
+ #studioDock .transport-readout output{font-size:16px}
+ #studioDock .transport-readout{justify-content:flex-start}
+ #studioDock .transport-buttons button{font-size:12px}
+ #mixerPanel{--master-width:114px}
+ #mixerPanel #mixerFilter{max-width:100%}
+}
+@media(max-height:420px){
+ #studioDock{position:relative;top:auto}
+ #result{--studio-focus-offset:12px}
+ #result #projectPanel{scroll-margin-top:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ main *,main *::before,main *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
