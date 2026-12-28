@@ -426,13 +426,13 @@ test('integrated professional studio imports, edits, exports and recovers a comp
  await expect(page.locator('#acquisitionStatus')).toContainText('Audio añadido');
  await expect(page.locator('#audioRights')).not.toBeChecked();
  await expect(page.locator('#transportPlay')).toBeEnabled();
- await page.locator('#transportSeek').fill('0.50');
+ await page.locator('#transportSeek').fill('0.5');
  await expect(page.locator('#transportTime')).toContainText('00:00.50 /');
  await page.locator('#usePlayhead').click();
  expect(Number(await page.locator('#audioPosition').inputValue())).toBeCloseTo(0.5);
  await page.locator('#transportStop').click();
  await page.locator('#transportSettings summary').click();
- await page.locator('#loopStart').fill('0.10');await page.locator('#loopEnd').fill('0.80');
+ await page.locator('#loopStart').fill('0.1');await page.locator('#loopEnd').fill('0.8');
  await page.locator('#loopEnabled').check();
  await expect(page.locator('#loopEnabled')).toBeChecked();
  await page.locator('#transportPlay').click();
