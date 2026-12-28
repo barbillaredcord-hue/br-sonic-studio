@@ -208,7 +208,7 @@ test('professional timeline aligns ruler, track labels and editable clips',async
  await page.locator('#timelineFollow').click();
  const seek=page.locator('#transportSeek');
  await expect(seek).toBeEnabled();
- await seek.fill(await seek.getAttribute('max'));
+ await seek.fill((Math.floor(Number(await seek.getAttribute('max'))*100)/100).toFixed(2));
  await expect.poll(()=>scroll.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
  await page.locator('#timelineFollow').click();
  await page.locator('#timelineFit').click();
