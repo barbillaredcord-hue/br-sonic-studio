@@ -79,3 +79,48 @@ test('saved mixer survives reload with identical stereo WAV',async({page})=>{
  await expect(page.locator('#projectStatus')).toContainText('Proyecto abierto');
  expect(await readWav()).toEqual(before);
 });
+
+test('multitrack ZIP download and invalidation',async({page})=>{
+ await page.goto('http://127.0.0.1:8080');
+ await page.locator('#dawTab').click();
+ const button=page.locator('#exportTracks'),link=page.locator('#trackZipDownload'),mode=page.locator('#trackExportMode');
+ await expect(button).toBeDisabled();
+ await page.locator('#addMidiTrack').click();
+ await page.locator('#midiApply').click();
+ await expect(button).toBeEnabled();
+ const inspect=()=>link.evaluate(async a=>{
+  const bytes=await(await fetch(a.href)).arrayBuffer(),v=new DataView(bytes);
+  let offset=0,names=[],manifest;
+  while(offset+30<=v.byteLength&&v.getUint32(offset,true)===0x04034b50){
+   const size=v.getUint32(offset+18,true),n=v.getUint16(offset+26,true),extra=v.getUint16(offset+28,true);
+   const name=new TextDecoder().decode(new Uint8Array(bytes,offset+30,n));
+   const start=offset+30+n+extra;names.push(name);
+   if(name==='manifest.json')manifest=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,start,size)));
+   offset=start+size;
+  }
+  return {names,manifest};
+ });
+ for(const value of ['mixed','dry']){
+  await mode.selectOption(value);
+  await expect(link).toBeHidden();
+  await button.click();
+  await expect(link).toBeVisible();
+  const result=await inspect();
+  expect(result.manifest.mode).toBe(value);
+  expect(result.names).toContain('manifest.json');
+  expect(result.names.some(n=>n.endsWith('.wav'))).toBe(true);
+  const pending=page.waitForEvent('download');
+  await link.click();
+  const download=await pending;
+  expect(download.suggestedFilename()).toBe('br-sonic-tracks.zip');
+  expect(await download.failure()).toBeNull();
+ }
+ await page.locator('#mixerChannels .mixer-midi .mute').click();
+ await expect(link).toBeHidden();
+ await button.click();
+ await expect(link).toBeVisible();
+ page.once('dialog',d=>d.accept());
+ await page.locator('#newProject').click();
+ await expect(link).toBeHidden();
+ await expect(button).toBeDisabled();
+});
