@@ -403,6 +403,7 @@ test('responsive studio avoids page overflow and supports spatial keyboard navig
 
 test('integrated professional studio imports, edits, exports and recovers a complete session',async({page})=>{
  test.setTimeout(90000);
+ page.setDefaultTimeout(10000);
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:8080');
@@ -416,6 +417,8 @@ test('integrated professional studio imports, edits, exports and recovers a comp
  wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(frames*2,40);
  for(let i=0;i<frames;i++)wav.writeInt16LE(Math.round(1000*Math.sin(2*Math.PI*220*i/rate)),44+i*2);
  await view('audio');
+ await expect(page.locator('#audioAcquisition')).toBeVisible();
+ await expect(page.locator('#audioRights')).toBeVisible();
  await expect(page.locator('#audioFile')).toBeDisabled();
  await expect(page.locator('#recordAudio')).toBeDisabled();
  await page.locator('#audioRights').check();
