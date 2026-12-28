@@ -6,3 +6,32 @@
 #result[data-workspace=audio] .acquisition:not([hidden]),#result[data-workspace=timeline] #timelinePanel:not([hidden]),#result[data-workspace=midi] #midiPanel:not([hidden]),#result[data-workspace=drums] #drumPanel:not([hidden]),#result[data-workspace=mixer] #mixerPanel:not([hidden]){display:block}
 @media(min-width:900px){main{max-width:1200px}}
 @media(max-width:550px){#result{padding:10px}#studioNav{margin:0 -2px}#studioNav button{padding:8px 10px}}
+
+/* UX-01B: shared transport dock; one set of controls for every module. */
+#studioDock{position:sticky;top:0;z-index:10;display:grid;gap:4px;padding:6px;background:#171320;border:1px solid #544269;border-radius:12px;box-shadow:0 5px 16px #0005;min-width:0}
+#studioDock #studioNav{position:static;padding:2px;border:0;border-radius:6px;margin:0;min-width:0}
+#studioDock .transport{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px;align-items:center;margin:0;padding:6px 8px;border:0;border-radius:8px;min-width:0}
+#studioDock .transport-head{grid-column:1/-1}
+#studioDock .transport-head h2{font-size:13px}
+#studioDock .transport-head .note{font-size:12px;line-height:1.2}
+#studioDock .transport-readout{margin:0;gap:2px;min-width:0}
+#studioDock .transport-readout output{font-size:clamp(14px,3.4vw,24px);white-space:nowrap}
+#studioDock .transport-readout span{font-size:11px;line-height:1.25}
+#studioDock .transport-buttons{grid-column:2;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#studioDock .transport-buttons button{min-height:44px;min-width:0;font-size:12px;padding:5px 3px;white-space:nowrap;border:1px solid #815ca9;background:#38284c}
+#studioDock .transport-buttons #transportPlay{grid-column:auto;background:#6642a0}
+#studioDock .transport-buttons button:focus-visible,#transportSettings summary:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+#studioDock .transport-seek-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+#studioDock #transportSeek{grid-column:1/-1;height:22px;margin:0;accent-color:#bd8aff;cursor:pointer}
+#studioDock #transportError{grid-column:1/-1;margin:0}
+#transportSettings{margin:8px 0;padding:8px 12px;background:#1e152c;border:1px solid #544269;border-radius:8px}
+#transportSettings summary{font-size:13px;font-weight:700;cursor:pointer;min-height:32px;display:list-item;padding:7px 0}
+#transportSettings .transport-options{margin:8px 0;gap:8px 16px}
+#transportSettings .row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#transportSettings .row label{font-size:12px;margin-bottom:4px}
+#transportSettings .row input{margin-bottom:8px;min-width:0;font-size:14px;padding:8px}
+#transportSettings #loopApply{font-size:13px;min-height:44px;padding:8px}
+#result{scroll-margin-top:8px}
+#result #projectPanel{scroll-margin-top:var(--studio-dock-height,190px)}
+@media(max-width:550px){#studioDock{gap:2px;padding:4px}#studioDock .transport{grid-template-columns:1fr;gap:4px;padding:4px 6px}#studioDock .transport-buttons{grid-column:1;grid-row:auto}#studioDock .transport-readout{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}#studioDock .transport-readout span{font-size:10px}#studioDock .transport-readout output{font-size:17px}}
+@media(max-height:420px){#studioDock{position:relative}}
