@@ -16,7 +16,7 @@ jobs:
       - run: node --check daw/mixer-ui.mjs
       - run: node --test tests/*
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
