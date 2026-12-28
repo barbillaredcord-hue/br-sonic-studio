@@ -45,7 +45,7 @@ Secuencia: refactor y composición propia → interpretación musical/MIDI y pis
 | DAW-04 | MIDI & Piano Roll: notas editables, clips, WAV de referencia y exportación SMF | Implementado en rama aislada; 112/112 pruebas (18 nuevas), smoke preview edición, persistencia y MIDI/WAV PASS; validación física pendiente |
 | DAW-05 | Step Sequencer: patrones de percusión editables, intensidad, MIDI GM y WAV de referencia | Implementado en rama aislada; 130/130 pruebas (18 nuevas), smoke preview patrón, persistencia y MIDI/WAV PASS; validación física pendiente |
 | DAW-06 | Instrument Studio | DAW-04/05, AE-05 |
-| DAW-07 | Mixing Console | A–E.4 implementadas; CI 187/187 unitarias + 2/2 navegador; F persistencia/exportación validada en CI (191 unitarias + 6 navegador); G y dispositivos físicos pendientes |
+| DAW-07 | Mixing Console | A–G cierre técnico documentado; CI #18: 195 Node + 6 navegador + 4 benchmarks; Preview y aceptación física pendientes |
 | DAW-08 | FX Rack | DAW-07, AE-06 |
 | DAW-09 | Automatización | DAW-07/08 |
 | DAW-10 | Stem Studio | AE-07, DAW-03 |
@@ -57,7 +57,7 @@ Secuencia: refactor y composición propia → interpretación musical/MIDI y pis
 | DAW-16 | Collaboration | DAW-14, identidad/seguridad |
 | DAW-17 | Commercial Bridge | SS-12, DAW-13, licencias |
 
-DAW-01 implementa el transporte sobre la mezcla estéreo y la sesión SS-00B; DAW-02 incorpora edición multipista básica de clips de la mezcla existente; DAW-03 incorpora entrada directa al DAW vacío, captura/importación local y división de clips con persistencia v2 compatible con v1; DAW-04 incorpora edición MIDI no destructiva, previsualización tonal básica y exportación SMF, con sesión v3 compatible con v1/v2. DAW-05 incorpora patrones rítmicos con ocho voces de referencia, 16 pasos por compás, edición de intensidad y exportación MIDI canal 10; sesión v4 compatible con v1–v3. DAW-06 sigue condicionado a AE-05; DAW-07 A–E.4 verificadas en CI; DAW-08–17 siguen planificados. Todavía no hay overdub sincronizado, stems generados independientes, instrumentos avanzados ni time stretching. Se conservan hitos v0.5 Foundation (SS-00A/B, DAW-01); v0.6 DAW Lite; v0.7 Production; v0.8 Hybrid; v0.9 Professional Beta; v1.0 Studio. AE-00/01 se coordinan temprano, tras inventario y autorización separada; no se crea repositorio nuevo desde esta fase.
+DAW-01 implementa el transporte sobre la mezcla estéreo y la sesión SS-00B; DAW-02 incorpora edición multipista básica de clips de la mezcla existente; DAW-03 incorpora entrada directa al DAW vacío, captura/importación local y división de clips con persistencia v2 compatible con v1; DAW-04 incorpora edición MIDI no destructiva, previsualización tonal básica y exportación SMF, con sesión v3 compatible con v1/v2. DAW-05 incorpora patrones rítmicos con ocho voces de referencia, 16 pasos por compás, edición de intensidad y exportación MIDI canal 10; sesión v4 compatible con v1–v3. DAW-06 sigue condicionado a AE-05; DAW-07 A–G verificadas técnicamente en CI y documentadas; DAW-08–17 siguen planificados. Todavía no hay overdub sincronizado, stems generados independientes, instrumentos avanzados ni time stretching. Se conservan hitos v0.5 Foundation (SS-00A/B, DAW-01); v0.6 DAW Lite; v0.7 Production; v0.8 Hybrid; v0.9 Professional Beta; v1.0 Studio. AE-00/01 se coordinan temprano, tras inventario y autorización separada; no se crea repositorio nuevo desde esta fase.
 
 ## Orden inmediato
 - P0: comprobar Mac/iPhone, 15/30/60 s, BPM extremos, repetición y descarga/lectura de archivo, memoria y errores. Mantener IA externa sin habilitar; diseñar auth y cuota.
@@ -71,10 +71,10 @@ Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOU
 ## DAW-07 — evidencia de desarrollo
 - A–E.4: controles, medidores offline, master y UI; [CI #4](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52260133300): 187 pruebas unitarias y 2 de navegador (Chromium y WebKit emulado) aprobadas.
 - F: persistencia IndexedDB, recuperación WAV idéntica SHA-256, exportación de pistas alineadas Mixed/Dry y ZIP con CRC32/manifiesto, descarga e invalidación de ZIP obsoleto verificadas en [CI #13](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52262678866): 191 unitarias + 6 navegador. Límite PCM 64 MiB; master excluido de pistas; no separación de fuentes DAW-10. Validación física pendiente.
-- G: rendimiento, precisión, validación física y cierre pendientes. Sin cambios a main, producción ni BR Audio Engine.
+- G: precisión, rendimiento y regresiones verificados; cierre técnico en docs/DAW-07.md; Preview y validación física pendientes. Sin cambios a main, producción ni BR Audio Engine.
 
 ### DAW-07G — evidencia integrada (2026-12-28)
 
 - G.1–G.5: CI #18 exitoso: 195 pruebas Node, 6 Chromium/WebKit, 4 benchmarks deterministas sin clipping. https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52263865165
 - Light 4 pistas/15 s: 103.13 ms, 98.61 MiB pico RSS acumulado; Standard 8/30 s: 264.02 ms, 144.20 MiB; Advanced 16/60 s: 719.04 ms, 203.21 MiB; Stress 32/60 s: 1117.61 ms, 280.21 MiB.
-- Stress: 15 MIDI + 17 audio, 352 segundos acumulados de clips. Render offline Linux, no latencia de reproducción en tiempo real ni benchmark físico Mac/iPhone. G.6 cierre documental y validación física pendientes.
+- Stress: 15 MIDI + 17 audio, 352 segundos acumulados de clips. Render offline Linux, no latencia de reproducción en tiempo real ni benchmark físico Mac/iPhone. G.6 cierre documental en docs/DAW-07.md; Preview y validación física pendientes.
