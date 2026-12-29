@@ -511,3 +511,35 @@ test('integrated professional studio imports, edits, exports and recovers a comp
  await view('drums');await expect(hit).toHaveAttribute('aria-pressed','true');
  expect(errors).toEqual([]);
 });
+
+
+test('instrument preparation stores portable drafts without changing the current WAV',async({page})=>{
+ test.setTimeout(60000);await page.setViewportSize({width:390,height:844});
+ await page.goto('http://127.0.0.1:8080');await page.locator('#dawTab').click();
+ const nav=page.locator('#studioNav');await nav.locator('[data-view=midi]').click();
+ await page.locator('#addMidiTrack').click();await page.locator('#midiApply').click();
+ await expect(page.locator('#midiStatus')).toContainText('Proyecto actualizado');
+ await expect(page.locator('#saveProject')).toBeEnabled({timeout:10000});
+ const readWav=()=>page.locator('#save').evaluate(async a=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await(await fetch(a.href)).arrayBuffer()))));
+ const before=await readWav();
+ await nav.locator('[data-view=instruments]').click();
+ await expect(page.locator('#instrumentPanel')).toBeVisible();await expect(page.locator('#midiPanel')).toBeHidden();
+ await expect(page.locator('#viApply')).toBeDisabled();
+ const catalog={interfaceVersion:1,providerVersion:'fixture',instruments:[{id:'fixture.keys',label:'Keys',kind:'midi',available:true,parameters:[{id:'level',label:'Level',type:'number',min:0,max:1,default:.5}],presets:[{id:'basic',label:'Basic',revision:1,parameters:{level:.4}}]}]};
+ await page.locator('#viCatalogFile').setInputFiles({name:'catalog.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(catalog))});
+ await expect(page.locator('#viCatalogStatus')).toContainText('1 instrumentos');
+ await page.locator('#viTrack').selectOption({index:1});
+ await page.locator('#viInstrument').selectOption('fixture.keys');
+ await expect(page.locator('#viPreset')).toHaveValue('basic');
+ await page.locator('#viParam-level').fill('0.7');
+ await page.locator('#viApply').click();await expect(page.locator('#viCount')).toHaveText('1 asignaciones de borrador');
+ expect(await readWav()).toEqual(before);
+ const pending=page.waitForEvent('download');await page.locator('#viExport').click();
+ const download=await pending;expect(download.suggestedFilename()).toBe('sonic-instrument-draft.json');
+ const buffer=await require('node:fs/promises').readFile(await download.path());
+ await page.locator('#viClear').click();await expect(page.locator('#viCount')).toHaveText('0 asignaciones de borrador');
+ await page.locator('#viDraftFile').setInputFiles({name:'draft.json',mimeType:'application/json',buffer});
+ await expect(page.locator('#viCount')).toHaveText('1 asignaciones de borrador');await expect(page.locator('#viParam-level')).toHaveValue('0.7');
+ expect(await readWav()).toEqual(before);
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
