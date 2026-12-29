@@ -89,7 +89,7 @@ Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOU
 | UX-01E | Step Sequencer | Cierre técnico: [CI #47](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52396736008), pruebas Node, navegador y benchmarks aprobados tras corregir alineación de etiquetas; aceptación física pendiente |
 | UX-01F | Mixing Console | Cierre técnico: [CI #52](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52397173189), 195 Node + 18 navegador + 4 benchmarks; aceptación física pendiente |
 | UX-01G | Responsive y accesibilidad | Cierre técnico: [CI #57](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52397966299), 195 Node + 20 navegador + 4 benchmarks; aceptación física pendiente |
-| UX-01H | Validación integrada | E2E añadido; [CI #59](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52398643385): 195 Node + 4 benchmarks + 20 navegador aprobados, 2 E2E fallidos por visibilidad del módulo Audio. Selector CSS corregido; [CI #61](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52401614256) y aceptación física pendientes |
+| UX-01H | Validación integrada | [CI #63](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52401972024): 21/22 navegador; [CI #64](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52417062133) confirma fallo de guardado WebKit con audio. Persistencia binaria compatible con Blob histórico y tres pruebas locales aprobadas; [CI #66](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52417482490) y aceptación física pendientes |
 
 UX-01B reutiliza los controles y IDs del transporte existente, sin cambiar su motor; conserva el panel de proyectos y sus elementos DOM entre AI Studio y DAW. La barra permanece accesible en los módulos, con comportamiento no fijo en ventanas de altura reducida (hasta 420 px). No modifica main, producción ni BR Audio Engine.
 
@@ -105,3 +105,6 @@ UX-01G mantiene zoom de navegador permitido, áreas seguras, inputs móviles de 
 
 
 UX-01H añade una prueba integrada de navegador con señal PCM de calibración sintética, sin música de terceros. Comprueba permisos de importación, transporte, edición reversible, exportaciones MIDI/ZIP y WAV idéntico tras recuperar un proyecto de audio, MIDI y batería. No sustituye pruebas físicas de micrófono, iPhone, Mac, audición o lector de pantalla.
+
+
+UX-01H: el almacenamiento IndexedDB conserva la API de Blob WAV y la verificación de checksum, pero persiste ArrayBuffer. Registros anteriores con Blob permanecen legibles; las escrituras comprueban revisión de forma atómica tras preparar bytes fuera de la transacción. No cambia el formato de exportación ni el motor independiente.
