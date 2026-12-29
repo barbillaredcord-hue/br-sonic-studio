@@ -89,7 +89,7 @@ Referencias: [auditoría SS-00A](docs/SS-00A.md), [fundamentos DAW](docs/DAW-FOU
 | UX-01E | Step Sequencer | Cierre técnico: [CI #47](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52396736008), pruebas Node, navegador y benchmarks aprobados tras corregir alineación de etiquetas; aceptación física pendiente |
 | UX-01F | Mixing Console | Cierre técnico: [CI #52](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52397173189), 195 Node + 18 navegador + 4 benchmarks; aceptación física pendiente |
 | UX-01G | Responsive y accesibilidad | Cierre técnico: [CI #57](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52397966299), 195 Node + 20 navegador + 4 benchmarks; aceptación física pendiente |
-| UX-01H | Validación integrada | [CI #63](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52401972024): 21/22 navegador; [CI #64](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52417062133) confirma fallo de guardado WebKit con audio. Persistencia binaria compatible con Blob histórico y tres pruebas locales aprobadas; [CI #66](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52417482490) y aceptación física pendientes |
+| UX-01H | Validación integrada | Cierre técnico: [CI #66](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52417482490), 198 Node + 22 navegador (Chromium/WebKit) + 4 benchmarks sin clipping. Guardado y recuperación verificados tras corregir persistencia binaria; aceptación física pendiente |
 
 UX-01B reutiliza los controles y IDs del transporte existente, sin cambiar su motor; conserva el panel de proyectos y sus elementos DOM entre AI Studio y DAW. La barra permanece accesible en los módulos, con comportamiento no fijo en ventanas de altura reducida (hasta 420 px). No modifica main, producción ni BR Audio Engine.
 
@@ -108,3 +108,6 @@ UX-01H añade una prueba integrada de navegador con señal PCM de calibración s
 
 
 UX-01H: el almacenamiento IndexedDB conserva la API de Blob WAV y la verificación de checksum, pero persiste ArrayBuffer. Registros anteriores con Blob permanecen legibles; las escrituras comprueban revisión de forma atómica tras preparar bytes fuera de la transacción. No cambia el formato de exportación ni el motor independiente.
+
+
+**Cierre técnico UX-01 (28 dic 2026):** ocho fases validadas en CI. La prueba integral confirma importación, transporte, timeline, MIDI, batería, mezcla, exportación y recuperación con WAV idéntico en Chromium y WebKit. Pendientes de aceptación física: Mac/iPhone, micrófono, audición y lector de pantalla; los benchmarks corresponden al runner CI, no a hardware físico. No se modifica main, producción ni BR Audio Engine. DAW-06 sigue condicionado a entrega y validación del contrato de consumidor.
