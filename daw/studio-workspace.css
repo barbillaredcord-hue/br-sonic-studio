@@ -2,8 +2,8 @@
 #studioNav button{flex:0 0 auto;width:auto;min-height:44px;padding:8px 13px;font-size:13px;background:#30263e;border:1px solid transparent}
 #studioNav button[aria-pressed=true]{background:#6744a1;border-color:#c29af9}
 #studioNav button:focus-visible{outline:2px solid white;outline-offset:-3px}
-#result:not([data-workspace=all]) :is(#audioAcquisition,#timelinePanel,#midiPanel,#drumPanel,#mixerPanel){display:none}
-#result[data-workspace=audio] #audioAcquisition:not([hidden]),#result[data-workspace=timeline] #timelinePanel:not([hidden]),#result[data-workspace=midi] #midiPanel:not([hidden]),#result[data-workspace=drums] #drumPanel:not([hidden]),#result[data-workspace=mixer] #mixerPanel:not([hidden]){display:block}
+#result:not([data-workspace=all]) :is(#audioAcquisition,#timelinePanel,#midiPanel,#drumPanel,#mixerPanel,#instrumentPanel){display:none}
+#result[data-workspace=audio] #audioAcquisition:not([hidden]),#result[data-workspace=timeline] #timelinePanel:not([hidden]),#result[data-workspace=midi] #midiPanel:not([hidden]),#result[data-workspace=drums] #drumPanel:not([hidden]),#result[data-workspace=mixer] #mixerPanel:not([hidden]),#result[data-workspace=instruments] #instrumentPanel:not([hidden]){display:block}
 @media(min-width:900px){main{max-width:1200px}}
 @media(max-width:550px){#result{padding:10px}#studioNav{margin:0 -2px}#studioNav button{padding:8px 10px}}
 
@@ -213,3 +213,14 @@ main :is(button,select,input,textarea,summary,a,[tabindex="0"]):focus-visible{ou
 @media(prefers-reduced-motion:reduce){
  main *,main *::before,main *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* DAW-06C — offline instrument preparation workspace */
+#instrumentPanel{min-width:0;padding:12px;border-color:#4b3b62}
+#instrumentPanel .vi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+#instrumentPanel .vi-grid>*{min-width:0}
+#instrumentPanel label{font-size:13px;margin-bottom:4px}
+#instrumentPanel :is(input,select){min-width:0;max-width:100%;min-height:44px;padding:8px;font-size:14px}
+#instrumentPanel button{min-height:44px;font-size:13px}
+#instrumentPanel #viApply{background:#6846a3}
+@media(max-width:680px){#instrumentPanel .vi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#instrumentPanel{padding:8px}}
+@media(max-width:390px){#instrumentPanel .vi-grid{grid-template-columns:1fr}}
