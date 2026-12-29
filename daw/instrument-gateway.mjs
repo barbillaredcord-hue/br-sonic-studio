@@ -63,14 +63,14 @@ export function prepareInstrumentTrack(session,trackId,rawCatalog,binding){
  const s=validateSession(session),catalog=normalizeInstrumentCatalog(rawCatalog);
  const track=s.tracks.find(t=>t.id===trackId);
  check(track&&['midi','drum'].includes(track.type),'INVALID_TRACK','Selecciona una pista MIDI o de batería');
- check(record(binding)&&safeId(binding.instrumentId)&&safeId(binding.presetId)&&Number.isSafeInteger(binding.presetRevision),'INVALID_BINDING','Vinculación inválida');
+ check(record(binding)&&safeId(binding.instrumentId)&&((safeId(binding.presetId)&&Number.isSafeInteger(binding.presetRevision))||(binding.presetId===null&&binding.presetRevision===null)),'INVALID_BINDING','Vinculación inválida');
  const instrument=catalog.instruments.find(i=>i.id===binding.instrumentId);
  check(instrument&&instrument.available,'INSTRUMENT_UNAVAILABLE','Instrumento no disponible');
  check(instrument.kind===track.type,'INVALID_BINDING','Tipo de instrumento incompatible con la pista');
  const preset=instrument.presets.find(p=>p.id===binding.presetId&&p.revision===binding.presetRevision);
- check(preset,'PRESET_UNAVAILABLE','Revisión de preset no disponible');
+ check(preset||(instrument.presets.length===0&&binding.presetId===null&&binding.presetRevision===null),'PRESET_UNAVAILABLE','Revisión de preset no disponible');
  check(binding.parameters===undefined||record(binding.parameters),'INVALID_PARAMETERS','Parámetros inválidos');
- const parameters=applyParameters(instrument.parameters,{...preset.parameters,...binding.parameters});
+ const parameters=applyParameters(instrument.parameters,{...preset?.parameters,...binding.parameters});
  const bpm=s.tempoMap[0].bpm;
  const durationTicks=Math.max(0,...track.clips.map(c=>c.startTick+c.durationTicks));
  check(durationTicks>0&&durationTicks*60/(PPQ*bpm)<=60,'INVALID_DURATION','Duración de instrumento fuera de los límites de Sonic Studio');
@@ -79,5 +79,5 @@ export function prepareInstrumentTrack(session,trackId,rawCatalog,binding){
  const notes=track.clips.flatMap(c=>c.notes.map(n=>({id:c.id+':'+n.id,pitch:n.pitch,startTick:c.startTick+n.startTick,durationTicks:n.durationTicks,velocity:n.velocity,channel})))
   .sort((a,b)=>a.startTick-b.startTick||(a.id<b.id?-1:a.id>b.id?1:0));
  check(notes.length>0,'EMPTY_TRACK','La pista no contiene notas');
- return copy({interfaceVersion:INSTRUMENT_INTERFACE_VERSION,providerVersion:catalog.providerVersion,projectId:s.id,projectRevision:s.revision,trackId:track.id,kind:track.type,tempoBpm:bpm,ppq:PPQ,sessionSampleRate:SAMPLE_RATE,durationTicks,instrumentId:instrument.id,presetId:preset.id,presetRevision:preset.revision,parameters,notes});
+ return copy({interfaceVersion:INSTRUMENT_INTERFACE_VERSION,providerVersion:catalog.providerVersion,projectId:s.id,projectRevision:s.revision,trackId:track.id,kind:track.type,tempoBpm:bpm,ppq:PPQ,sessionSampleRate:SAMPLE_RATE,durationTicks,instrumentId:instrument.id,presetId:preset?.id??null,presetRevision:preset?.revision??null,parameters,notes});
 }
