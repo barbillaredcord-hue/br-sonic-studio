@@ -485,11 +485,21 @@ test('integrated professional studio imports, edits, exports and recovers a comp
  const zipPending=page.waitForEvent('download');await link.click();
  const zip=await zipPending;expect(zip.suggestedFilename()).toBe('br-sonic-tracks.zip');expect(await zip.failure()).toBeNull();
  await view('project');await page.locator('#projectTitle').fill('UX integrated roundtrip');
- await page.locator('#saveProject').click();await expect(page.locator('#projectStatus')).toContainText('Guardado');
- await page.reload();
- const option=page.locator('#savedProjects option').filter({hasText:'UX integrated roundtrip'});
+ const projectStatus=page.locator('#projectStatus'),savedProjects=page.locator('#savedProjects');
+ const option=savedProjects.locator('option').filter({hasText:'UX integrated roundtrip'});
+ await page.locator('#saveProject').click();
+ await expect(projectStatus).toHaveText(/^Guardado en este navegador · revisión 1$/);
+ // Saving includes an asynchronous IndexedDB list refresh. Do not reload while it is running.
  await expect(option).toHaveCount(1);
- await page.locator('#savedProjects').selectOption(await option.getAttribute('value'));
+ const savedId=await option.getAttribute('value');
+ expect(savedId).toBeTruthy();
+ await expect(savedProjects).toHaveValue(savedId);
+ await expect(page.locator('#saveProject')).toBeEnabled();
+ await page.reload();
+ await expect(projectStatus).toHaveText('Los proyectos se guardan únicamente en este navegador.',{timeout:15000});
+ await expect(option).toHaveCount(1);
+ await expect(option).toHaveAttribute('value',savedId);
+ await savedProjects.selectOption(savedId);
  await page.locator('#openProject').click();await expect(page.locator('#projectStatus')).toContainText('Proyecto abierto');
  await view('mixer');
  await expect(audio.locator('.mixer-fader')).toHaveValue('-6');await expect(master).toHaveValue('-3');
