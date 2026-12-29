@@ -111,3 +111,16 @@ UX-01H: el almacenamiento IndexedDB conserva la API de Blob WAV y la verificaci�
 
 
 **Cierre técnico UX-01 (28 dic 2026):** ocho fases validadas en CI. La prueba integral confirma importación, transporte, timeline, MIDI, batería, mezcla, exportación y recuperación con WAV idéntico en Chromium y WebKit. Pendientes de aceptación física: Mac/iPhone, micrófono, audición y lector de pantalla; los benchmarks corresponden al runner CI, no a hardware físico. No se modifica main, producción ni BR Audio Engine. DAW-06 sigue condicionado a entrega y validación del contrato de consumidor.
+
+
+## Instrument Studio — DAW-06
+
+| Fase | Alcance | Estado |
+|---|---|---|
+| DAW-06A | Consumer Foundation: frontera de catálogo, validación de instrumentos, revisión de presets, parámetros y planificación de pistas MIDI/batería | Implementada en `daw/instrument-gateway.mjs`; 7/7 pruebas locales, CI pendiente |
+| DAW-06B | Adapter de proveedor versionado, negociación de capacidades y pruebas del SDK | Pendiente de entrega verificada |
+| DAW-06C | Workspace de instrumentos y presets, asignación por pista y persistencia versionada | Planificado, depende de VI bridge validado |
+| DAW-06D | Renderizado local e integración con mezcla/exportación, conversión explícita a formato de sesión | Planificado |
+| DAW-06E | Validación integrada, compatibilidad, rendimiento y dispositivos físicos | Planificado |
+
+DAW-06A define una interfaz **propia del consumidor**, no es un SDK del proveedor ni copia su implementación. Sin adaptador explícito reporta no disponible; una respuesta de catálogo solo habilita consulta, no reproducción. Los planes son temporales y no mutan la sesión v4 ni la síntesis existente. Las notas conservan sus posiciones absolutas, identidad por clip, canales MIDI y unidades del proyecto; las selecciones y parámetros se validan contra el catálogo recibido. Los fixtures se limitan a metadatos de prueba. Sin red, sin motor alternativo y sin cambios en main, producción ni BR Audio Engine. No se activa una interfaz de instrumentos de usuario hasta verificar el proveedor y persistencia.
