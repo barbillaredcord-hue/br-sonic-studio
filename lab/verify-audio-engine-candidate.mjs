@@ -8,6 +8,7 @@ import {pathToFileURL} from 'node:url';
 import {performance} from 'node:perf_hooks';
 import {createSession} from '../project/session.mjs';
 import {createCandidateBridge} from './audio-engine-candidate.mjs';
+import {convertCandidateToSession} from './candidate-wav-conversion.mjs';
 const expected='bd12de909855db368e7a74e283af0b0309673e4d';
 let server;
 try{
@@ -28,12 +29,15 @@ try{
  s.tracks=[{type:'midi',pitch:60,ticks:0},{type:'drum',pitch:36,ticks:480}].map(({type,pitch,ticks},i)=>({id:'track-'+i,type,name:type,gainDb:0,pan:0,mute:false,solo:false,busId:'master',fx:[],clips:[{id:'clip-'+i,trackId:'track-'+i,startTick:0,durationTicks:3840,notes:[{id:'n',pitch,startTick:ticks,durationTicks:240,velocity:80}]}]}));
  const selections=[{trackId:'track-0',binding:{instrumentId:melodic.id,presetId:melodic.presets[0].id,presetRevision:melodic.presets[0].revision}},{trackId:'track-1',binding:{instrumentId:drums.id,presetId:null,presetRevision:null}}];
  const start=performance.now(),result=await bridge.render(s,selections),elapsedMs=performance.now()-start;
+ const converted=await convertCandidateToSession(result);
  const folder=await mkdtemp(join(tmpdir(),'sonic-daw06-'));
  const wavPath=join(folder,'diagnostic.wav');
  await writeFile(wavPath,result.audio,{mode:0o600});
+ const sessionWavPath=join(folder,'diagnostic-session-32k.wav');
+ await writeFile(sessionWavPath,Buffer.from(await converted.blob.arrayBuffer()),{mode:0o600});
  let peak=0;for(let offset=44;offset<result.audio.length;offset+=2)peak=Math.max(peak,Math.abs(result.audio.readInt16LE(offset)));
  if(!peak)throw Error('SILENT_DIAGNOSTIC');
- console.log(JSON.stringify({passed:true,checkpoint:expected,instruments:catalog.instruments.length,elapsedMs,frames:result.frames,sampleRate:result.sampleRate,peak,sha256:result.sha256,sessionCompatible:result.sessionCompatible,wavPath},null,2));
+ console.log(JSON.stringify({passed:true,checkpoint:expected,instruments:catalog.instruments.length,elapsedMs,frames:result.frames,sampleRate:result.sampleRate,peak,sha256:result.sha256,sessionCompatible:result.sessionCompatible,wavPath,converted:{frames:converted.frames,sampleRate:converted.sampleRate,sha256:converted.sha256,clippedSamples:converted.clippedSamples,sessionCompatible:converted.sessionCompatible,attached:converted.attached,sessionWavPath}},null,2));
 }catch(error){
  // Never print imported error details, request headers or credentials.
  console.error(JSON.stringify({passed:false,reason:['CHECKOUT_REQUIRED','CHECKOUT_NOT_PINNED_OR_DIRTY','CATALOG_INCOMPLETE','SILENT_DIAGNOSTIC'].includes(error.message)?error.message:'CANDIDATE_VALIDATION_FAILED'}));process.exitCode=1;
