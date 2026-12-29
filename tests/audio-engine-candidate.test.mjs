@@ -29,7 +29,7 @@ test('request translates notes and omits nonexistent drum preset; no project met
 });
 test('explicit candidate renders validated WAV but cannot claim session compatibility',async()=>{
  const bridge=createCandidateBridge({enabled:true,client:client()});
- const result=await bridge.render(session(),selections(),{requestId:'test'});assert.equal(result.frames,96000);assert.equal(result.sessionCompatible,false);assert.equal(await bridge.cancel('test'),true);
+ const result=await bridge.render(session(),selections(),{requestId:'test'});assert.equal(result.frames,96000);assert.equal(result.sessionCompatible,false);assert.equal(await bridge.cancel('test'),false);
 });
 test('corrupt bytes, bad responses, hashes and foreign IDs fail closed',()=>{
  const req=prepareCandidateRequest(session(),selections(),mapCandidateCatalog(caps(),items()),{requestId:'test'});
@@ -39,4 +39,32 @@ test('abort and error mapping never expose provider details',async()=>{
  const c=client(),bridge=createCandidateBridge({enabled:true,client:c});const signal=AbortSignal.abort();await assert.rejects(bridge.render(session(),selections(),{signal}),{code:'CANCELLED'});
  c.render=async()=>{throw new Error('secret fixture')};await assert.rejects(bridge.render(session(),selections()),e=>e.message==='ENGINE_REQUEST_FAILED');
  c.cancel=async()=>{throw Object.assign(new Error('not active'),{status:404})};assert.equal(await bridge.cancel('test'),false);
+});
+
+test('cancellation is scoped to active local jobs and discards late success',async()=>{
+ const c=client();let started,complete,cancelCalls=0;
+ const ready=new Promise(r=>started=r);
+ c.cancel=async()=>{cancelCalls++;return {cancelled:true}};
+ c.render=(req,{signal})=>new Promise(resolve=>{complete=()=>resolve(response(req));started(signal)});
+ const bridge=createCandidateBridge({enabled:true,client:c});
+ const pending=bridge.render(session(),selections(),{requestId:'own'});const signal=await ready;
+ await assert.rejects(bridge.render(session(),selections(),{requestId:'own'}),{code:'INVALID_CONFIG'});
+ assert.equal(await bridge.cancel('foreign'),false);
+ const rejected=assert.rejects(pending,{code:'CANCELLED'});assert.equal(await bridge.cancel('own'),true);await rejected;
+ assert.equal(signal.aborted,true);assert.equal(cancelCalls,0);complete();
+ assert.equal(await bridge.cancel('own'),false);
+});
+test('two job limit and caller abort release local slots',async()=>{
+ const c=client();let entered=0;const ready=new Promise(resolve=>{c.render=()=>{if(++entered===2)resolve();return new Promise(()=>{})}});
+ const bridge=createCandidateBridge({enabled:true,client:c}),controller=new AbortController();
+ const a=bridge.render(session(),selections(),{requestId:'a',signal:controller.signal}),b=bridge.render(session(),selections(),{requestId:'b'});
+ await ready;await assert.rejects(bridge.render(session(),selections(),{requestId:'c'}),{code:'LIMIT_EXCEEDED'});
+ const ra=assert.rejects(a,{code:'CANCELLED'}),rb=assert.rejects(b,{code:'CANCELLED'});controller.abort();await bridge.cancel('b');await Promise.all([ra,rb]);
+ c.render=async req=>response(req);assert.equal((await bridge.render(session(),selections(),{requestId:'a'})).frames,96000);
+});
+test('timeouts bound discovery and rendering even when a fixture does not settle',async()=>{
+ const c=client(),bridge=createCandidateBridge({enabled:true,client:c,timeoutMs:20});
+ c.capabilities=()=>new Promise(()=>{});await assert.rejects(bridge.describe(),{code:'TIMEOUT'});
+ c.capabilities=async()=>caps();c.render=()=>new Promise(()=>{});
+ await assert.rejects(bridge.render(session(),selections(),{requestId:'slow'}),{code:'TIMEOUT'});assert.equal(await bridge.cancel('slow'),false);
 });
