@@ -117,10 +117,13 @@ UX-01H: el almacenamiento IndexedDB conserva la API de Blob WAV y la verificaci�
 
 | Fase | Alcance | Estado |
 |---|---|---|
-| DAW-06A | Consumer Foundation: frontera de catálogo, validación de instrumentos, revisión de presets, parámetros y planificación de pistas MIDI/batería | Implementada en `daw/instrument-gateway.mjs`; 7/7 pruebas locales, CI pendiente |
-| DAW-06B | Adapter de proveedor versionado, negociación de capacidades y pruebas del SDK | Pendiente de entrega verificada |
+| DAW-06A | Consumer Foundation: frontera de catálogo, validación de instrumentos, revisión de presets, parámetros y planificación de pistas MIDI/batería | Fundación CI #71 aprobada; preparación del candidato: puente Node opt-in y laboratorio fijado al commit autorizado, 13/13 pruebas locales; CI nueva y aceptación pendientes |
+| DAW-06B | Adapter de proveedor versionado, negociación de capacidades y pruebas del SDK | Candidato entregado; verificación real del SDK/HTTP local y seguridad pendiente |
 | DAW-06C | Workspace de instrumentos y presets, asignación por pista y persistencia versionada | Planificado, depende de VI bridge validado |
 | DAW-06D | Renderizado local e integración con mezcla/exportación, conversión explícita a formato de sesión | Planificado |
 | DAW-06E | Validación integrada, compatibilidad, rendimiento y dispositivos físicos | Planificado |
 
 DAW-06A define una interfaz **propia del consumidor**, no es un SDK del proveedor ni copia su implementación. Sin adaptador explícito reporta no disponible; una respuesta de catálogo solo habilita consulta, no reproducción. Los planes son temporales y no mutan la sesión v4 ni la síntesis existente. Las notas conservan sus posiciones absolutas, identidad por clip, canales MIDI y unidades del proyecto; las selecciones y parámetros se validan contra el catálogo recibido. Los fixtures se limitan a metadatos de prueba. Sin red, sin motor alternativo y sin cambios en main, producción ni BR Audio Engine. No se activa una interfaz de instrumentos de usuario hasta verificar el proveedor y persistencia.
+
+
+DAW-06A — Integration Preparation: candidato autorizado `bd12de909855db368e7a74e283af0b0309673e4d`, CI del motor verificada (52432085897). El consumidor usa cliente Node inyectado y no importa el SDK en navegador. `lab/audio-engine-candidate.mjs` traduce catálogo, presets opcionales, pistas y notas; verifica formato e integridad WAV, sanitiza errores y soporta cancelación. Desactivado por defecto, sin credenciales persistidas, sin proxy público ni tráfico por defecto. `node lab/verify-audio-engine-candidate.mjs /ruta/al/checkout` verifica commit limpio, inicia el adaptador loopback efímero y ejecuta diagnóstico con el token solo en memoria. La salida 48 kHz no se adjunta a la sesión 32 kHz; conversión y mezcla posteriores requieren pruebas. No se sustituye BR Native ni se declara sdkReady. Pendientes: ejecución real del candidato, pruebas físicas Mac/iPhone, seguridad de transporte para navegador, cancelación real y perfil de memoria/CPU. No se modifica main, producción ni motor independiente.
