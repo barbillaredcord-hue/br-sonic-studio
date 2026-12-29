@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createSession} from '../project/session.mjs';
+import {createInstrumentDraft,restoreInstrumentDraft,readInstrumentJson} from '../daw/instrument-draft.mjs';
+const catalog={interfaceVersion:1,providerVersion:'fixture',instruments:[{id:'fixture.keys',label:'Keys',kind:'midi',available:true,parameters:[{id:'level',label:'Level',type:'number',min:0,max:1,default:.5}],presets:[{id:'basic',label:'Basic',revision:1,parameters:{level:.4}}]}]};
+const session=()=>{const s=createSession({id:'test',bpm:120});s.tracks=[{id:'track',type:'midi',name:'MIDI',gainDb:0,pan:0,mute:false,solo:false,busId:'master',fx:[],clips:[{id:'clip',trackId:'track',startTick:0,durationTicks:3840,notes:[{id:'note',pitch:60,startTick:0,durationTicks:240,velocity:90}]}]}];return s};
+const binding={trackId:'track',binding:{instrumentId:'fixture.keys',presetId:'basic',presetRevision:1,parameters:{level:.7}}};
+test('versioned instrument draft roundtrip does not change session',()=>{const s=session(),before=JSON.stringify(s),draft=createInstrumentDraft(s,catalog,[binding]);assert.deepEqual(restoreInstrumentDraft(s,catalog,JSON.parse(JSON.stringify(draft))),draft);assert.equal(JSON.stringify(s),before);assert.equal(draft.bindings[0].binding.parameters.level,.7)});
+test('draft rejects revision, project and catalog mismatch, duplicate and removed track',()=>{const s=session(),draft=createInstrumentDraft(s,catalog,[binding]);for(const changed of [{...draft,version:2},{...draft,projectId:'other'},{...draft,providerVersion:'other'}])assert.throws(()=>restoreInstrumentDraft(s,catalog,changed));assert.throws(()=>createInstrumentDraft(s,catalog,[binding,binding]));s.tracks=[];assert.throws(()=>restoreInstrumentDraft(s,catalog,draft))});
+test('local JSON import rejects oversized and malformed files',async()=>{assert.deepEqual(await readInstrumentJson(new Blob(['{"version":1}'])),{version:1});await assert.rejects(readInstrumentJson(new Blob(['{'])));await assert.rejects(readInstrumentJson(new Blob([new Uint8Array(1048577)])))});
