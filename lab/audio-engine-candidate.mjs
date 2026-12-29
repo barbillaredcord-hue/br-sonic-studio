@@ -49,29 +49,60 @@ export function verifyCandidateWav(request,response){
  check(createHash('sha256').update(audio).digest('hex')===r.sha256,'INVALID_AUDIO');
  return {audio,frames,sampleRate:rate,channels:2,sha256:r.sha256,sessionCompatible:false};
 }
-export function createCandidateBridge({enabled=false,client}={}){
+// One active request per ID, with bounded local lifecycle and no cross-client cancellation.
+function awaitAbortable(task,signal){
+ if(signal.aborted)return Promise.reject(signal.reason);
+ return new Promise((resolve,reject)=>{
+  const abort=()=>reject(signal.reason);
+  signal.addEventListener('abort',abort,{once:true});
+  Promise.resolve().then(()=>{if(signal.aborted)throw signal.reason;return task()}).then(resolve,reject).finally(()=>signal.removeEventListener('abort',abort));
+ });
+}
+export function createCandidateBridge({enabled=false,client,timeoutMs=70000}={}){
  const requireClient=()=>check(enabled===true&&client&&['capabilities','instruments','render','cancel'].every(k=>typeof client[k]==='function'),'BACKEND_UNAVAILABLE');
- async function describe(){
+ check(Number.isSafeInteger(timeoutMs)&&timeoutMs>=1&&timeoutMs<=120000,'INVALID_CONFIG');
+ const active=new Map();
+ async function discover(){
   requireClient();
   let caps,items;
   try{[caps,items]=await Promise.all([client.capabilities(),client.instruments()])}catch(e){throw safeError(e)}
   return mapCandidateCatalog(caps,items);
  }
+ async function describe(){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(Object.assign(new Error('TIMEOUT'),{code:'TIMEOUT'})),timeoutMs);
+  try{return await awaitAbortable(discover,controller.signal)}finally{clearTimeout(timer)}
+ }
  return Object.freeze({
   describe,
   async render(session,selections,options={}){
-   const {signal,...config}=options;
+   requireClient();
+   const {signal,requestId=randomUUID(),...config}=options;
+   check(id(requestId),'INVALID_CONFIG');
    if(signal?.aborted)fail('CANCELLED');
-   const catalog=await describe(),request=prepareCandidateRequest(session,selections,catalog,config);
-   if(signal?.aborted)fail('CANCELLED');
-   let response;
-   try{response=await client.render(request,{signal})}catch(e){throw safeError(e)}
-   if(signal?.aborted)fail('CANCELLED');
-   return verifyCandidateWav(request,response);
+   check(!active.has(requestId),'INVALID_CONFIG');
+   check(active.size<2,'LIMIT_EXCEEDED');
+   const controller=new AbortController();
+   const stop=code=>controller.abort(Object.assign(new Error(code),{code}));
+   const onAbort=()=>stop('CANCELLED');
+   active.set(requestId,{stop});
+   signal?.addEventListener('abort',onAbort,{once:true});
+   const timer=setTimeout(()=>stop('TIMEOUT'),timeoutMs);
+   try{
+    const catalog=await awaitAbortable(discover,controller.signal);
+    const request=prepareCandidateRequest(session,selections,catalog,{...config,requestId});
+    let response;
+    try{response=await awaitAbortable(()=>client.render(request,{signal:controller.signal}),controller.signal)}catch(e){throw safeError(e)}
+    if(controller.signal.aborted)throw controller.signal.reason;
+    return verifyCandidateWav(request,response);
+   }finally{clearTimeout(timer);signal?.removeEventListener('abort',onAbort);active.delete(requestId)}
   },
   async cancel(requestId){
    requireClient();check(id(requestId),'INVALID_CONFIG');
-   try{return (await client.cancel(requestId))?.cancelled===true}catch(e){if(e?.status===404)return false;throw safeError(e)}
+   const job=active.get(requestId);
+   if(!job)return false;
+   // Reference HTTP client aborts the request; its loopback server cancels on disconnect.
+   // Only locally owned jobs may be cancelled; no arbitrary remote IDs are forwarded.
+   job.stop('CANCELLED');return true;
   }
  });
 }
