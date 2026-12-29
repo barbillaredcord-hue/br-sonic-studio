@@ -1,3 +1,4 @@
+import {createInstrumentUI} from './daw/instrument-ui.mjs';
 import {createTrackZip} from './daw/track-export.mjs';
 import {renderNative,validateRenderConfig} from './project/native-engine.mjs';
 import {createSession,attachNativeMix,PPQ} from './project/session.mjs';
@@ -20,6 +21,7 @@ let seeking=false,history=null,mode="home",recordParams=null;
 const timeline=createTimelineUI({onEdit:command=>editTimeline(()=>history.apply(command)),onUndo:()=>editTimeline(()=>history.undo()),onRedo:()=>editTimeline(()=>history.redo()),onSeek:seconds=>transportAction(()=>transport.seek(seconds)),getPosition:()=>transport.snapshot().position});
 const midi=createMidiUI({onEdit:command=>editTimeline(()=>history.apply(command)),getPosition:()=>transport.snapshot().position});
 const drum=createDrumUI({onEdit:command=>editTimeline(()=>history.apply(command)),getPosition:()=>transport.snapshot().position});
+const instrumentUI=createInstrumentUI();
 const mixer=createMixerUI({onEdit:command=>editTimeline(()=>history.apply(command))});
 function switchMode(next){
   mode=next;$('generatorPanel').hidden=mode==='daw';$('result').style.display=mode==='daw'?'block':'none';
@@ -127,7 +129,7 @@ function controls(){
   $('openProject').disabled=busy||!store||!$('savedProjects').value;
   $('exportTracks').disabled=busy||!session?.tracks.some(t=>t.clips.length);
   $('trackExportMode').disabled=busy;
-  renderTransport();acquisitionControls();
+  instrumentUI.setContext(session,busy);renderTransport();acquisitionControls();
 }
 function setBusy(value){if(value)transport.pause();busy=value;timeline.setBusy(value);midi.setBusy(value);drum.setBusy(value);mixer.setBusy(value);controls()}
 function invalidateTrackZip(){
