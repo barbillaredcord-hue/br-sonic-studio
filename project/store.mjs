@@ -39,6 +39,20 @@ export function snapshot(record,revision){
   const blobs=Object.fromEntries(session.assets.map(a=>[a.id,record.blobs[a.id]]));
   return {session:structuredClone(upgradeSession(session)),blobs,latestRevision:record.current.revision};
 }
+// IndexedDB stores PCM bytes rather than Blob objects to support WebKit's binary storage.
+ // The in-memory API still exposes WAV Blobs; older records are decoded without migration.
+export async function encodeStoredRecord(record){
+  const entries=await Promise.all(Object.entries(record.blobs).map(async ([id,blob])=>[id,await blob.arrayBuffer()]));
+  return {...record,blobs:Object.fromEntries(entries)};
+}
+export function decodeStoredRecord(record){
+  if(!record)return record;
+  return {...record,blobs:Object.fromEntries(Object.entries(record.blobs).map(([id,value])=>{
+    if(value instanceof Blob)return [id,value];
+    if(value instanceof ArrayBuffer)return [id,new Blob([value],{type:'audio/wav'})];
+    fail('Formato de almacenamiento de audio inválido');
+  }))};
+}
 export function openProjectStore(indexedDB=globalThis.indexedDB){
   if(!indexedDB)return Promise.reject(new Error('Persistencia local no disponible'));
   return new Promise((resolve,reject)=>{
@@ -55,13 +69,22 @@ export function openProjectStore(indexedDB=globalThis.indexedDB){
         async save(candidate,blobs={}){
           // Copy before async hashing to prevent mutations before transaction.
           candidate=structuredClone(candidate);blobs={...blobs};await verifyIncoming(candidate,blobs);
+          // Prepare binary data before the write transaction: asynchronous Blob reads
+          // would otherwise allow IndexedDB to auto-close the transaction.
+          const previous=await read(s=>s.get(candidate.id));
+          const saved=prepareSave(decodeStoredRecord(previous),candidate,blobs);
+          const persisted=await encodeStoredRecord(saved);
           return new Promise((resolve,reject)=>{
-            const tx=db.transaction('projects','readwrite'),store=tx.objectStore('projects'),get=store.get(candidate.id);let saved,reason;
-            get.onsuccess=()=>{try{saved=prepareSave(get.result,candidate,blobs);store.put(saved)}catch(e){reason=e;tx.abort()}};
-            tx.oncomplete=()=>resolve(structuredClone(saved.current));tx.onabort=tx.onerror=()=>reject(reason??tx.error??new Error('Guardado fallido'));
+            const tx=db.transaction('projects','readwrite'),store=tx.objectStore('projects'),get=store.get(candidate.id);let reason;
+            get.onsuccess=()=>{try{
+              // Atomic compare-and-swap protects concurrent saves after preparation.
+              if((get.result?.current.revision??0)!==candidate.revision)fail('Conflicto de revisión: vuelve a abrir el proyecto');
+              const put=store.put(persisted);put.onerror=()=>{reason=put.error};
+            }catch(e){reason=e;tx.abort()}};
+            tx.oncomplete=()=>resolve(structuredClone(saved.current));tx.onabort=tx.onerror=event=>reject(reason??event.target?.error??tx.error??new Error('Guardado fallido'));
           });
         },
-        async load(id,revision){const data=snapshot(await read(s=>s.get(id)),revision);await verifyIncoming(data.session,data.blobs);return data},
+        async load(id,revision){const data=snapshot(decodeStoredRecord(await read(s=>s.get(id))),revision);await verifyIncoming(data.session,data.blobs);return data},
         async list(){return (await read(s=>s.getAll())).map(r=>({id:r.id,title:r.current.title,revision:r.current.revision,updatedAt:r.current.metadata.updatedAt})).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))},
         async revisions(id){const r=await read(s=>s.get(id));if(!r)fail('Proyecto no encontrado');return [r.current,...r.history].map(s=>({revision:s.revision,updatedAt:s.metadata.updatedAt}))},
         close(){db.close()}
