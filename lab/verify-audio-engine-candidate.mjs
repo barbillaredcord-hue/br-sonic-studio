@@ -32,12 +32,14 @@ try{
  const converted=await convertCandidateToSession(result);
  const folder=await mkdtemp(join(tmpdir(),'sonic-daw06-'));
  const wavPath=join(folder,'diagnostic.wav');
+ const catalogPath=join(folder,'instrument-catalog.json');
+ await writeFile(catalogPath,JSON.stringify(catalog,null,2),{mode:0o600});
  await writeFile(wavPath,result.audio,{mode:0o600});
  const sessionWavPath=join(folder,'diagnostic-session-32k.wav');
  await writeFile(sessionWavPath,Buffer.from(await converted.blob.arrayBuffer()),{mode:0o600});
  let peak=0;for(let offset=44;offset<result.audio.length;offset+=2)peak=Math.max(peak,Math.abs(result.audio.readInt16LE(offset)));
  if(!peak)throw Error('SILENT_DIAGNOSTIC');
- console.log(JSON.stringify({passed:true,checkpoint:expected,instruments:catalog.instruments.length,elapsedMs,frames:result.frames,sampleRate:result.sampleRate,peak,sha256:result.sha256,sessionCompatible:result.sessionCompatible,wavPath,converted:{frames:converted.frames,sampleRate:converted.sampleRate,sha256:converted.sha256,clippedSamples:converted.clippedSamples,sessionCompatible:converted.sessionCompatible,attached:converted.attached,sessionWavPath}},null,2));
+ console.log(JSON.stringify({passed:true,checkpoint:expected,instruments:catalog.instruments.length,elapsedMs,frames:result.frames,sampleRate:result.sampleRate,peak,sha256:result.sha256,sessionCompatible:result.sessionCompatible,wavPath,catalogPath,converted:{frames:converted.frames,sampleRate:converted.sampleRate,sha256:converted.sha256,clippedSamples:converted.clippedSamples,sessionCompatible:converted.sessionCompatible,attached:converted.attached,sessionWavPath}},null,2));
 }catch(error){
  // Never print imported error details, request headers or credentials.
  console.error(JSON.stringify({passed:false,reason:['CHECKOUT_REQUIRED','CHECKOUT_NOT_PINNED_OR_DIRTY','CATALOG_INCOMPLETE','SILENT_DIAGNOSTIC'].includes(error.message)?error.message:'CANDIDATE_VALIDATION_FAILED'}));process.exitCode=1;
