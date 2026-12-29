@@ -118,8 +118,8 @@ UX-01H: el almacenamiento IndexedDB conserva la API de Blob WAV y la verificaci�
 | Fase | Alcance | Estado |
 |---|---|---|
 | DAW-06A | Consumer Foundation: frontera de catálogo, validación de instrumentos, revisión de presets, parámetros y planificación de pistas MIDI/batería | Cierre técnico de preparación: [CI #76](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52432740629) Node, navegador y benchmarks aprobados; aceptación física pendiente |
-| DAW-06B | Adapter de proveedor versionado, negociación de capacidades y pruebas del SDK | Validación de consumidor implementada: cancelación propia, exclusión de IDs duplicados, límite de dos solicitudes, timeout y conversión WAV 48→32 kHz; 12/12 pruebas locales de puente/conversión. CI y aceptación real pendientes |
-| DAW-06C | Workspace de instrumentos y presets, asignación por pista y persistencia versionada | Planificado, depende de VI bridge validado |
+| DAW-06B | Adapter de proveedor versionado, negociación de capacidades y pruebas del SDK | Cierre técnico de consumidor simulado: [CI #82](https://github.com/barbillaredcord-hue/br-sonic-studio/actions/runs/52433513457) aprobado; aceptación real y seguridad física pendientes |
+| DAW-06C | Workspace de instrumentos y presets, asignación por pista y persistencia versionada | Preparación offline implementada: importación de catálogo local, asignaciones por pista y exportación/recuperación de borrador JSON v1 independiente. 3/3 pruebas locales; CI y aceptación pendientes |
 | DAW-06D | Renderizado local e integración con mezcla/exportación, conversión explícita a formato de sesión | Planificado |
 | DAW-06E | Validación integrada, compatibilidad, rendimiento y dispositivos físicos | Planificado |
 
@@ -130,3 +130,6 @@ DAW-06A — Integration Preparation: candidato autorizado `bd12de909855db368e7a7
 
 
 DAW-06B — Engine Bridge Validation: ejecución de CI sin credenciales de terceros ni acceso a un servidor real. El puente limita trabajos a dos, rechaza IDs duplicados, aborta por tiempo límite y no cancela trabajos ajenos; ignora respuestas tardías. Conversión offline con filtro antialias FIR, WAV PCM16 estéreo 32 kHz, checksum recalculado y verificado con inspector de sesión; conserva hash de origen y no inserta clips. Pruebas de aislamiento de canal, determinismo, corrupción, atenuación sobre Nyquist y cancelación simulada. El laboratorio manual genera ambos WAV en directorio temporal privado. Pendientes: cliente real del commit autorizado, desconexión/cancelación real, perfil de conversión en Mac/iPhone, seguridad física y transporte seguro hacia navegador. No se cambiaron el motor existente ni esquemas, main, producción o BR Audio Engine.
+
+
+DAW-06C — preparación de Instrument Studio: panel de navegación, catálogo local normalizado obtenido del laboratorio o fixture explícito, selección de pista MIDI/batería, instrumento disponible, revisión de preset y parámetros. La asignación se valida a partir de notas existentes. Los borradores solo se conservan en memoria y se exportan/recuperan explícitamente en JSON v1 para el mismo proyecto y versión de catálogo; no se escriben en la sesión v4. Cambio de proyecto retira borradores en memoria; cambios de pistas revalidan asignaciones. No hay red, token, sonido nuevo, instalación de SDK de navegador, ni modificación del motor existente. Prueba de navegador comprueba hash WAV inalterado, recuperación de borrador y ajuste de pantalla. Persistencia integrada y render habilitado quedan condicionados a aceptación del puente real, compatibilidad y seguridad.
