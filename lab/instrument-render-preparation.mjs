@@ -63,7 +63,7 @@ export async function prepareInstrumentRenderBatch(session,catalog,draft,{enable
  for(const track of plan.tracks){
   stop(signal);
   // One isolated request per selected track; no master gain, pan or fader is baked in.
-  const result=await bridge.render(structuredClone(snapshot),[structuredClone(track.selection)],{seed,signal});
+  const result=await bridge.render(structuredClone(snapshot),[structuredClone(track.selection)],{seed,signal,expectedCatalogSha256:plan.catalogSha256});
   stop(signal);
   check(result?.frames===Math.ceil(track.durationTicks*60*48000/(plan.ppq*plan.bpm)),'FRAME_MISMATCH');
   const converted=await convertCandidateToSession(result);
@@ -80,3 +80,4 @@ export async function prepareInstrumentRenderBatch(session,catalog,draft,{enable
  return {manifest:{...plan,attached:false,masterGainApplied:false,
   stems:stems.map(({blob,...metadata})=>metadata)},stems};
 }
+
