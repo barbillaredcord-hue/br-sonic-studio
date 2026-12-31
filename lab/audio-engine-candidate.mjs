@@ -76,7 +76,8 @@ export function createCandidateBridge({enabled=false,client,timeoutMs=70000}={})
   describe,
   async render(session,selections,options={}){
    requireClient();
-   const {signal,requestId=randomUUID(),...config}=options;
+   const {signal,requestId=randomUUID(),expectedCatalogSha256,...config}=options;
+   if(expectedCatalogSha256!==undefined)check(typeof expectedCatalogSha256==='string'&&/^[a-f0-9]{64}$/.test(expectedCatalogSha256),'INVALID_CONFIG');
    check(id(requestId),'INVALID_CONFIG');
    if(signal?.aborted)fail('CANCELLED');
    check(!active.has(requestId),'INVALID_CONFIG');
@@ -89,6 +90,7 @@ export function createCandidateBridge({enabled=false,client,timeoutMs=70000}={})
    const timer=setTimeout(()=>stop('TIMEOUT'),timeoutMs);
    try{
     const catalog=await awaitAbortable(discover,controller.signal);
+    if(expectedCatalogSha256!==undefined)check(createHash('sha256').update(JSON.stringify(catalog)).digest('hex')===expectedCatalogSha256,'CATALOG_CHANGED');
     const request=prepareCandidateRequest(session,selections,catalog,{...config,requestId});
     let response;
     try{response=await awaitAbortable(()=>client.render(request,{signal:controller.signal}),controller.signal)}catch(e){throw safeError(e)}
@@ -106,3 +108,4 @@ export function createCandidateBridge({enabled=false,client,timeoutMs=70000}={})
   }
  });
 }
+
